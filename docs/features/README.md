@@ -81,6 +81,7 @@ Where its tests live and what they cover.
 | The user page's whole record: reports, hosting, blocks, staff notes | [admin.md](./admin.md) | Done (2026-11) |
 | Analytics: active users, retention, watching, top hosts, install sources | [analytics.md](./analytics.md) | Done (2026-11) |
 | Campaigns: push campaigns, in-app banners, featured hosts | [campaigns.md](./campaigns.md) | Done (2026-11) |
+| Live health: how each live's video and sound reached people, measured by the apps | [live-health.md](./live-health.md) | Done (2026-12-07) |
 | Brand (Mela logo, icons, splash) & production Docker deploy | [Brand assets](../../README.md#brand-assets) (this repository's README), [../deployment.md](../deployment.md) | Done (Phase 9) |
 
 Phase 1.5 (hardening) changes `auth`, `realtime`, and `streams` in place rather than adding new modules — update those docs as each task lands. See [task-breakdown.md](../task-breakdown.md) for the phase map.

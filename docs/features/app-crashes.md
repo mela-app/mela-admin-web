@@ -57,6 +57,27 @@ Each report carries **breadcrumbs**: the last 30 steps the app noted (`CrashWatc
 - **Native crash reports name the crash**: the message is the signal, thread and top frame (`Native crash: SIGSEGV (SEGV_MAPERR) in thread '...' at libfoo.so (Function+12)`), with the backtrace as the stack - so different native crashes no longer all group as one "crash".
 - One report per process: a native crash also listed as a plain crash (same pid) was sent twice, the second as a "Java crash" with no stack.
 
+## Fixed after 1.0.20 (2026-11-30, from the console's export)
+
+1.0.20 went from 262 reports / 238 closes a week to 12 / 4.
+
+- **Echo when a guest speaks** (client report): with lives played as media (so the volume reaches silent), the phone's built-in echo canceller doesn't hear the live and WebRTC had turned its own off - the guest's loudspeaker went back into their microphone. With media playout WebRTC's software echo canceller does it (flutter_webrtc `MELA PATCH`, `third_party/flutter_webrtc/MELA-PATCHES.md`). Video untouched.
+- **"FlutterJNI is not attached"** (#10) on leaving the app other than by Back (swiped from recents): renderers released with the activity, before the engine goes (`MELA PATCH`).
+- **Two raise-hand taps** (#1, "a request for permissions is already running"): one permission ask at a time (`viewer_screen.dart`).
+- **Done on an ended live / closing the small window with nothing under it** (#2): goes home.
+- **Native crashes' tombstones in text or compressed form** are read too (#9 was "tombstone unreadable").
+- Pictures failing to load on a dropped connection (#6) are no longer reported - network, not the app.
+- Left as they are: #3, #5, #8, #11 - livekit_client re-publishing a guest's or host's tracks after its own reconnect, failing on a connection already closing; they surface as errors the app lives through. #4, #7 - Android stopping the app after long background listening for CPU (see the note in the reply / a foreground service would keep it).
+
+## Fixed after 1.0.19 (2026-11-27, from the console's export)
+
+- **The main cause - freezes, "has been disposed" errors and the native crashes on joining a live** (#1, #2, #5, #7-9, #11-18, #21-24 of the export): flutter_webrtc 1.6.2 didn't register LiveKit's (unified-plan) remote tracks, so each time LiveKit turned one on or off (every subscribe and unsubscribe) the lookup fell back to `PeerConnection.getTransceivers()` on the main thread - which disposes every wrapper it handed out before, tracks a renderer is drawing from included, waits on WebRTC's signaling thread, and isn't thread-safe; `onAddTrack` called it too, on the signaling thread, where an exception aborts the process. Fixed in a patched copy of flutter_webrtc `1.6.2+hotfix.3` (`mela-mobile/third_party/flutter_webrtc`, `dependency_overrides`; every change marked `MELA PATCH`, explained in its `MELA-PATCHES.md`): tracks registered on arrival, no enumeration in `onAddTrack`, disposed wrappers ignored when enabling a track or setting its volume.
+- **Software decoding undone** (#3, `GLException: glUseProgram 1282` in `drawYuv`, Samsung on Android 16/17): decoded-in-software frames take WebRTC's YUV drawing path, which failed on those GPUs; hardware frames take the texture path that ran without trouble before 1.0.19. `VideoDecoding.kt` and its channel are gone; the MediaTek native crashes it was meant for match the transceiver bug above.
+- **Back on the home screen sends Mela to the background** (#6, #26, `FlutterJNI is not attached to native`): closing destroyed the Flutter engine while a preview's last frames were still arriving (`MainActivity.popSystemNavigator` -> `moveTaskToBack`).
+- `WatchingLive.stop` / `Broadcasting.stop` do nothing once the account's providers are gone (#27); the live-ended screen's **Done** goes home when there's nothing to go back to (#19).
+- A native crash without a backtrace now says why (`[no tombstone from Android]`, `[tombstone unreadable]`, ...) - on 1.0.19 every one read just "crash".
+- Not ours to fix: #17 (`getSignalingState` on a closed connection inside livekit_client, harmless), #20 (a network drop loading a picture), #25 (1.0.18, Android stopping it for CPU), #4 / #10 (1.0.17 / 1.0.18 crashes reported late).
+
 ## Exporting (2026-11-27)
 
 To hand crashes to whoever fixes them: **Export** at the top of the page downloads the crashes matching the page's filters (time, kind, version, only when the app closed) as one Markdown file, `mela-crashes-<date>.md`; **Export this crash** at the foot of an open crash downloads just that one. `GET /v1/admin/crashes/export?days=&kind=&appVersion=&fatal=&signature=` (`AdminCrashesService.export`, `VIEW_APP_RELEASES`) gives the 50 most common crashes, each with its 5 newest reports - message, stack, breadcrumbs, app version and build, phone, Android version, whether the app closed - and **no accounts**: a report says only signed in or out, so the file is safe to pass on. Each export is audited (`crash.exported`, with its filters). The console writes the file (`features/crashes/crash-export.ts`): totals, then each crash with its signature, counts, versions and phones, and its reports' steps and stacks in `~~~~` fences.

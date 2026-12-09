@@ -20,6 +20,7 @@ import {
   campaignsSearch,
   appUpdatesSearch,
   crashesSearch,
+  liveHealthSearch,
   auditSearch,
   hostingSearch,
   liveChatSearch,
@@ -196,6 +197,22 @@ const crashesRoute = createRoute({
   component: lazyRouteComponent(() => import('../features/crashes/CrashesPage'), 'CrashesPage'),
 })
 
+// How lives' video and sound got through (docs/features/live-health.md) - part of watching lives.
+const liveHealthRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/live-health',
+  validateSearch: liveHealthSearch,
+  beforeLoad: needs('VIEW_LIVES'),
+  component: lazyRouteComponent(() => import('../features/live-health/LiveHealthPage'), 'LiveHealthPage'),
+})
+
+const liveHealthLiveRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/live-health/$streamId',
+  beforeLoad: needs('VIEW_LIVES'),
+  component: lazyRouteComponent(() => import('../features/live-health/LiveHealthDetailPage'), 'LiveHealthDetailPage'),
+})
+
 const accountRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/account',
@@ -258,6 +275,8 @@ const routeTree = rootRoute.addChildren([
     staffRoute,
     appUpdatesRoute,
     crashesRoute,
+    liveHealthRoute,
+    liveHealthLiveRoute,
     accountRoute,
     dataRoute,
     videoRoute,

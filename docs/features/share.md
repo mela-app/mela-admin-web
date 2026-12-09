@@ -208,38 +208,44 @@
   regardless of how the viewer got there, so a leaked link can't bypass
   them (plan §6.12).
 
-### Early access: getting Mela during the closed test (2026-10)
+### Getting Mela from a shared link (public since 2026-11)
 
-While Mela is a Google Play **closed test**, a friend who opens a shared
-link (most often from TikTok) can't just install it - they must join the
-testers' Google Group and opt in first. With `ANDROID_TESTER_GROUP_URL`
-set (production: `https://groups.google.com/g/mela-tester`), an Android
-phone without Mela lands on **`/get-mela?open=live/<id>`** (or
-`profile/<id>`) - `GetMelaController`:
+The closed-test steps ("Join the Mela testers", "Become a tester" on
+`/get-mela`) are gone (2026-12): Mela is public on Google Play. An Android
+phone without Mela goes straight to the Play listing - the live page's
+"Open in Mela" (an intent whose fallback is the listing) and **"New to
+Mela? Get it on Google Play"**, the web player's `androidInstallUrl`, and
+the profile page's intent and "Get Mela for Android" (`androidGetAppUrl`,
+`share-page.ts`). **TikTok's (and other apps') browsers** can't open apps
+(`inAppBrowser()`; the web player's `detectDevice().inApp`): there "Open in
+Mela" is the listing itself. `ANDROID_TESTER_GROUP_URL` /
+`ANDROID_TESTER_OPT_IN_URL` are no longer read and can be removed from the
+server's settings.
 
-1. **Join the Mela testers** - the Google Group (same Google account as Play).
-2. **Become a tester** - Play's opt-in page,
-   `https://play.google.com/apps/testing/<ANDROID_APP_PACKAGE_NAME>`
-   (`ANDROID_TESTER_OPT_IN_URL` overrides it).
-3. **Install Mela** - the Play listing.
-4. **Open the live / profile in Mela** - an intent link back to what was
-   shared; not installed yet, it comes back to this page.
+**`/get-mela`** is still answered, for links already shared: Android (and
+anything else) is redirected to the Play listing, coming back to what was
+shared once installed; an iPhone to the App Store (`IOS_INSTALL_URL`) once
+set, until then to the shared live or profile in the browser
+(`GetMelaController`). The proxy must keep sending `/get-mela` to the API.
 
-Steps tapped are ticked (this phone's `localStorage`). An iPhone is told
-the app is Android-only for now, with the live in the browser.
+**iPhones before the App Store** (2026-12): with no `IOS_INSTALL_URL` there's
+no app to get, so the web player treats an iPhone like a computer - **Log
+in**, and chat, likes and follow right there - with no "Get the app" bar and
+no "Open the app" buttons, which would fail (`appOnPhone` in mela-web's
+`App.tsx`). Setting `IOS_INSTALL_URL` (the TestFlight public link, later the
+App Store listing) gives iPhones the app flow, like Android - no release
+needed. Private messages stay on computers and in the app.
 
-**TikTok's (and other apps') browsers** can't open apps or sign in to
-Google, which is why "Open in Mela" used to do nothing there.
-`inAppBrowser()` (`share-page.ts`; the web player's `detectDevice().inApp`)
-spots TikTok, Instagram, Facebook, Snapchat, Telegram and Android WebViews:
-there, "Open in Mela" goes straight to `/get-mela`, which first says
-**⋯ → Open in browser**, with an **Open in Chrome** button and **Copy link**.
-
-Where it's wired: the live page's "Open in Mela" (an intent whose fallback
-is `/get-mela`, plus "New to Mela? Get it here"), the web player's
-`androidInstallUrl`, and the profile page's intent and "Get Mela for
-Android". The in-app update link (`store-link.ts`) still goes to the store -
-testers already have Mela.
+**iPhones inside another app's browser** (2026-12): links shared on TikTok,
+Instagram, Facebook, Snapchat open in that app's own browser, where Google
+sign-in is refused. The player (`detectDevice().inApp` on an iPhone) tries
+once per tab, by itself, to move the page to Safari - an
+`x-safari-https://...` link (`safariUrl`), which iOS opens in Safari where
+the app allows it - and keeps an **Open in Safari** bar on top
+(`OpenInSafariBar`): Open, the app's own way ("••• -> Open in Safari") and
+**copy the link**. Nothing can force every app to let go; where it doesn't,
+signing up with an email and logging in with a password work right there
+(docs/features/auth.md).
 
 **Landing on the live after installing.** Every Google Play listing link a
 share page gives out carries `&referrer=mela_open=live/<id>` (or
@@ -248,10 +254,6 @@ first launch (Install Referrer API: `InstallReferrer.kt`, mobile
 `install_referrer.dart`), which opens that live - after sign-up, through
 the router's `from` - even when the friend opens Mela from Play instead of
 coming back to the page. Used once, and only within 7 days of the install.
-
-**Mela is public now (2026-11)**: production must have `ANDROID_TESTER_GROUP_URL=` blank (and `ANDROID_INSTALL_URL` blank or the public listing). **Once Mela is public**, blank `ANDROID_TESTER_GROUP_URL`: every link goes
-to the Play listing again and `/get-mela` redirects there - no app release
-needed. The proxy must send `/get-mela` to the API, like `/live/*`.
 
 ## How to add to this feature
 

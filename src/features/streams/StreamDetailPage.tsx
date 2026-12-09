@@ -1,6 +1,6 @@
 import { liveName } from '../../lib/live-name'
 import { getRouteApi, Link } from '@tanstack/react-router'
-import { Lock, LockOpen, Megaphone, MessageSquareText } from 'lucide-react'
+import { Activity, Lock, LockOpen, Megaphone, MessageSquareText } from 'lucide-react'
 import { useState } from 'react'
 import type { StreamTab } from '../../app/search'
 import { PersonLink } from '../../components/PersonLink'
@@ -95,6 +95,9 @@ function StreamView({ stream }: { stream: StreamDetail }) {
               className={buttonClasses('primary')}
             >
               <MessageSquareText /> Inspect in Live chat
+            </Link>
+            <Link to="/live-health/$streamId" params={{ streamId: stream.id }} className={buttonClasses('secondary')}>
+              <Activity /> Connection health
             </Link>
             {live && auth.can('SEND_ALERTS') && (
               <Link to="/alerts" search={{ streamId: stream.id }} className={buttonClasses('secondary')}>

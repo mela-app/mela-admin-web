@@ -191,6 +191,17 @@ export function crashesSearch(search: Record<string, unknown>): CrashesSearch {
   }
 }
 
+const HEALTH_DAYS = ['1', '7', '30'] as const
+
+export interface LiveHealthSearch extends PageSearch {
+  // 7 when absent.
+  days?: (typeof HEALTH_DAYS)[number]
+}
+
+export function liveHealthSearch(search: Record<string, unknown>): LiveHealthSearch {
+  return { ...pageSearch(search), days: oneOf(String(search.days ?? ''), HEALTH_DAYS) }
+}
+
 const REPORT_TYPES: readonly ReportTargetType[] = ['LIVE', 'CHAT_MESSAGE', 'USER', 'DIRECT_MESSAGE']
 
 export interface ReportsSearch extends PageSearch {

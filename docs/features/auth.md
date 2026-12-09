@@ -206,6 +206,24 @@ its `REVERSED_CLIENT_ID` as a URL scheme in `Info.plist`.
   chunk when the sign-in dialog opens (so the popup opens straight from the
   click), keeps Firebase in memory only, and someone new picks a username
   in the dialog. Without those settings it says to sign up in the app.
+  **Signing up with an email on the web** (2026-12, for iPhones before the
+  App Store and anyone without Google): **Sign up with email** - email and
+  a password (8+) -> Firebase makes the email account (or, with the same
+  password, picks up one still waiting for its link) and emails the
+  confirmation link -> "Check your email" -> **I've confirmed - Continue**
+  reloads it and, confirmed, goes on as Google does (`NEEDS_ACCOUNT`: date of
+  birth and Terms, then username) with the password sent along to
+  `/v1/auth/web/identity/signup` (the account's own Mela password; the API
+  already took it for the app's email sign-ups). **Send the link again**
+  and **Use a different email** are there too. Inside another app's browser
+  (TikTok, Instagram...) Google refuses to sign in, so Continue with Google
+  is replaced by "Open in Safari to use it" (iPhone) - email sign-up and the
+  password log-in work where they are. See docs/features/share.md, "iPhones".
+  The page also sends `Cross-Origin-Opener-Policy: same-origin-allow-popups`
+  (fixed 2026-12): helmet's default `same-origin` cut the popup off from
+  the page, Firebase took it for closed (`auth/popup-closed-by-user`) and
+  Google sign-in silently did nothing on every browser. A proxy in front
+  must not replace that header.
 
 ## Mobile side
 

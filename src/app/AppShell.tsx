@@ -1,5 +1,6 @@
 import { Link, Outlet, useRouterState } from '@tanstack/react-router'
 import {
+  Activity,
   Bug,
   ChartNoAxesCombined,
   Database,
@@ -44,6 +45,7 @@ type NavTarget =
   | '/staff'
   | '/app-updates'
   | '/crashes'
+  | '/live-health'
   | '/hosting'
   | '/reports'
   | '/alerts'
@@ -145,6 +147,7 @@ function Sidebar() {
         { to: '/', label: 'Overview', icon: LayoutDashboard },
         { to: '/streams', label: 'Lives', icon: Radio, count: liveCount, needs: 'VIEW_LIVES' },
         { to: '/chat', label: 'Live chat', icon: MessageSquareText, needs: 'VIEW_LIVES' },
+        { to: '/live-health', label: 'Live health', icon: Activity, needs: 'VIEW_LIVES' },
       ],
     },
     {

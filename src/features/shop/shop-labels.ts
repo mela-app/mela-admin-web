@@ -27,6 +27,7 @@ export const SELLER_STATUS_LABELS: Record<SellerStatus, string> = {
   REJECTED: 'Rejected',
   PAUSED: 'Paused',
   REVOKED: 'Revoked',
+  CLOSED: 'Closed',
 }
 
 export const SELLER_STATUS_TONES: Record<SellerStatus, BadgeTone> = {
@@ -35,6 +36,7 @@ export const SELLER_STATUS_TONES: Record<SellerStatus, BadgeTone> = {
   REJECTED: 'neutral',
   PAUSED: 'danger',
   REVOKED: 'neutral',
+  CLOSED: 'neutral',
 }
 
 // What each step in a seller's history reads as (audit actions `seller.*`).
@@ -46,6 +48,10 @@ export const SELLER_HISTORY_LABELS: Record<string, string> = {
   'seller.paused': 'Selling paused',
   'seller.resumed': 'Selling given back',
   'seller.revoked': 'Revoked',
+  'seller.close_requested': 'Asked to stop selling',
+  'seller.close_withdrawn': 'Took back the request to stop selling',
+  'seller.closed': 'Shop closed, as they asked',
+  'seller.close_declined': 'Kept open after they asked to close',
   'seller.limit_changed': 'Product limit changed',
 }
 
@@ -60,6 +66,7 @@ export function decisionsFor(status: SellerStatus): SellerDecision[] {
       return ['resume', 'revoke']
     case 'REJECTED':
     case 'REVOKED':
+    case 'CLOSED':
       return []
   }
 }

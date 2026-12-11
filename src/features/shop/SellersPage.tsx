@@ -19,10 +19,12 @@ const routeApi = getRouteApi('/_app/shop')
 
 const FILTER_OF: Record<ShopTab, SellerFilter> = {
   applications: 'PENDING',
+  closing: 'CLOSE_REQUESTED',
   selling: 'APPROVED',
   paused: 'PAUSED',
   rejected: 'REJECTED',
   revoked: 'REVOKED',
+  closed: 'CLOSED',
   all: 'ALL',
 }
 
@@ -32,6 +34,8 @@ const EMPTY: Record<ShopTab, { title: string; description: string }> = {
   paused: { title: 'Nobody is paused', description: "Pause a seller from their page when something's wrong." },
   rejected: { title: 'None rejected', description: 'Rejected applications show here.' },
   revoked: { title: 'None revoked', description: 'Sellers who lost their seller status show here.' },
+  closing: { title: 'Nobody asked to close', description: 'Sellers who ask to stop selling in the app show here, longest waiting first.' },
+  closed: { title: 'No closed shops', description: 'Shops closed at their seller’s request show here.' },
   all: { title: 'No applications yet', description: 'People apply to sell from their profile in the app.' },
 }
 
@@ -54,7 +58,7 @@ export function SellersPage() {
     <>
       <PageHeader
         title="Sellers"
-        description="People who applied to sell in their lives, and the sellers you approved. A seller gets the Seller badge; pausing or revoking takes it away. Every step is told to them and kept in the audit log."
+        description="People who applied to sell in their lives, and the sellers you approved. A seller gets the Seller badge; pausing or revoking takes it away, and so does closing a shop its seller asked to close. Every step is told to them and kept in the audit log."
       />
       <Card flush>
         <div className="px-4 pt-3">
@@ -64,10 +68,12 @@ export function SellersPage() {
             onChange={(next) => update({ tab: next === 'applications' ? undefined : next, page: undefined, seller: undefined })}
             tabs={[
               { value: 'applications', label: 'Applications', count: counts?.PENDING },
+              { value: 'closing', label: 'Asked to close', count: counts?.CLOSE_REQUESTED },
               { value: 'selling', label: 'Selling', count: counts?.APPROVED },
               { value: 'paused', label: 'Paused', count: counts?.PAUSED },
               { value: 'rejected', label: 'Rejected' },
               { value: 'revoked', label: 'Revoked' },
+              { value: 'closed', label: 'Closed' },
               { value: 'all', label: 'All' },
             ]}
           />
@@ -154,7 +160,7 @@ function SellerListRow({
       aria-current={selected || undefined}
       className={cn(
         'flex w-full items-start gap-3 border-l-2 px-4 py-3 text-left hover:bg-zinc-50',
-        row.status === 'PENDING' ? 'border-l-amber-400' : 'border-l-transparent',
+        row.status === 'PENDING' || row.closeRequestedAt ? 'border-l-amber-400' : 'border-l-transparent',
         selected && 'bg-brand-50 hover:bg-brand-50',
       )}
     >
@@ -168,14 +174,15 @@ function SellerListRow({
         <span className="mt-1 block truncate text-xs text-zinc-500">
           {CATEGORY_LABELS[row.category]} · {row.city}
         </span>
-        {showStatus && (
-          <span className="mt-1.5 block">
-            <Badge tone={SELLER_STATUS_TONES[row.status]}>{SELLER_STATUS_LABELS[row.status]}</Badge>
+        {(showStatus || row.closeRequestedAt) && (
+          <span className="mt-1.5 flex flex-wrap gap-1.5">
+            {showStatus && <Badge tone={SELLER_STATUS_TONES[row.status]}>{SELLER_STATUS_LABELS[row.status]}</Badge>}
+            {row.closeRequestedAt && <Badge tone="warning">Asked to close</Badge>}
           </span>
         )}
       </span>
       <RelativeTime
-        value={row.status === 'PENDING' ? row.appliedAt : row.updatedAt}
+        value={row.status === 'PENDING' ? row.appliedAt : (row.closeRequestedAt ?? row.updatedAt)}
         className="shrink-0 text-xs text-zinc-500 tabular-nums"
       />
     </button>

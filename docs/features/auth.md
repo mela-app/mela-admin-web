@@ -225,6 +225,53 @@ its `REVERSED_CLIENT_ID` as a URL scheme in `Info.plist`.
   Google sign-in silently did nothing on every browser. A proxy in front
   must not replace that header.
 
+### Signed-in devices (2026-12)
+
+Each session is a device, so the account owner can see where they're signed
+in and sign a device out - a lost or sold phone, or someone who got the
+password.
+
+- **Naming the device**: the app sends `X-Mela-Device` on every request
+  ("Samsung SM-A546E", "iPhone 15 Pro", from `device_info_plus`;
+  `AppClientInfo`), next to `X-Mela-Platform` / `X-Mela-App-Version`.
+  `ActivityService.touch` stores it on the session (`user_sessions.device_name`,
+  printable ASCII only, at most 60 characters) with the app version. Older
+  apps send none; the list then says "Android phone" / "iPhone".
+- **Endpoints** (`DevicesController`, signed in, throttled):
+  - `GET /v1/me/devices` -> `{ items: [{ id, platform, deviceName, appVersion,
+    createdAt, lastSeenAt, current }], canRemoveOthersAt }` - newest use
+    first, this device on top.
+  - `DELETE /v1/me/devices/:sessionId` - signs one other device out. This
+    device can't (`400 CURRENT_DEVICE`: use Log out); one already gone is a 404.
+  - `POST /v1/me/devices/sign-out-others` -> `{ ok, removed }`.
+  - A token without a session id (older than sessions) gets "Sign in again".
+- **The 24-hour rule** (`NEW_DEVICE_WAIT_MS`): a device signed in less than a
+  day ago can't sign out devices signed in **before** it (`403
+  DEVICE_TOO_NEW`, with `opensAt`) - so someone who got in can't lock the
+  owner out, while the owner, on their older phone, can remove the
+  intruder at once. `canRemoveOthersAt` in the list says when (null: now).
+  A password change still signs out every other device straight away
+  (`revokeOtherSessions`), and Forgot password signs out all of them.
+- **Removing** deletes the sessions, so the device's refresh token stops
+  working and `JwtAuthGuard` refuses its access token on the next request.
+  `user.devices_removed` (`{ userId, sessionIds, everywhereElse }`) closes
+  its realtime connection at once: each socket also joins
+  `session:<sid>`, and the gateway disconnects those rooms. Audited as
+  `auth.devices_removed`.
+- **New sign-in notice**: on `user.logged_in`, when the account then has two
+  or more sessions, the owner gets `NEW_SIGN_IN` - "Someone signed in on an
+  Android phone. Not you? Remove it in Settings > Devices and change your
+  password." Always pushed (no setting turns it off); a tap opens
+  Settings > Devices.
+- **Mobile**: Settings > **Devices** (`features/auth/devices/`): this device,
+  then the others with when each was last active and signed in; sign one
+  out (confirmed), or **Sign out all other devices**. While the 24-hour wait
+  runs it says until when and offers **Change password** instead.
+- **Console**: a user's detail page and the staff's own Account page show
+  each session's device name and app version.
+- Migration `20261215090000_user_devices` (additive: the `NEW_SIGN_IN` enum
+  value and the nullable `device_name` column).
+
 ## Mobile side
 
 - **`SessionStore`** keeps the tokens in the iOS Keychain /
@@ -348,6 +395,16 @@ everything downstream keeps working.
 
 ## Tests
 
+- Backend `devices.service.spec.ts`: the list (this device first,
+  `canRemoveOthersAt`), removing one, this device refused, a gone device
+  404, signing out the others, the 24-hour rule both ways (an older device
+  may remove a newer one), and the `user.devices_removed` event.
+  `activity.service.spec.ts`: the `X-Mela-Device` header is stored, cleaned.
+  `realtime.gateway.spec.ts`: removed devices' sockets are disconnected.
+  `notifications.service.spec.ts`: the new sign-in notice, only with 2+ devices.
+  Mobile `test/devices_test.dart`: the device name sent, reading the list,
+  the notice's route, and the screen (sign one out, sign out all, the
+  24-hour wait, a refusal's words).
 - Backend `auth.service.spec.ts`: unknown/suspended login rejected, a
   Google-only account refused like a wrong password,
   two logins = two independent sessions, rotation, in-grace retry,

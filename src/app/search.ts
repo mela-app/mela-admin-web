@@ -50,7 +50,8 @@ export function streamSearch(search: Record<string, unknown>): { tab?: StreamTab
 export type HostingTab = 'waiting' | 'active' | 'ended' | 'all' | 'reasons'
 
 // Live shopping's sellers (docs/features/shop.md).
-export type ShopTab = 'applications' | 'selling' | 'paused' | 'rejected' | 'revoked' | 'all'
+// closing: sellers who asked to stop selling.
+export type ShopTab = 'applications' | 'closing' | 'selling' | 'paused' | 'rejected' | 'revoked' | 'closed' | 'all'
 
 export interface ShopSearch extends PageSearch {
   // None means the applications waiting for a decision.
@@ -63,7 +64,7 @@ export interface ShopSearch extends PageSearch {
 
 export function shopSearch(search: Record<string, unknown>): ShopSearch {
   return {
-    tab: oneOf(search.tab, ['selling', 'paused', 'rejected', 'revoked', 'all'] as const),
+    tab: oneOf(search.tab, ['closing', 'selling', 'paused', 'rejected', 'revoked', 'closed', 'all'] as const),
     q: text(search.q, 100),
     seller: text(search.seller, 64),
     ...pageSearch(search),

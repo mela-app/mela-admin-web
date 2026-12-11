@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Ban, CircleCheck, CirclePause, CirclePlay, Package, Store, UserRound, XCircle } from 'lucide-react'
+import { Ban, CircleCheck, CirclePause, CirclePlay, DoorClosed, DoorOpen, Package, Store, UserRound, XCircle } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { PersonLink } from '../../components/PersonLink'
 import { Badge } from '../../components/ui/Badge'
@@ -85,6 +85,16 @@ const DECISIONS: Record<
     tone: 'danger',
     reason: { label: 'Why - the person reads this', placeholder: 'e.g. Selling products that aren’t allowed on Mela.' },
   },
+  close: {
+    label: 'Close shop',
+    icon: <DoorClosed />,
+    title: 'Close their shop, as they asked?',
+    description:
+      'The Seller badge goes, their products are hidden from buyers and taken off any live, and strangers can no longer message them. They are told, and may apply to sell again any time.',
+    confirm: 'Close shop',
+    success: 'Closed. The seller was told.',
+    tone: 'default',
+  },
 }
 
 /**
@@ -137,6 +147,7 @@ function Seller({ found }: { found: SellerDetail }) {
       </header>
 
       <div className="flex-1 space-y-6 px-5 py-4">
+        {found.closeRequestedAt && <CloseRequest found={found} canManage={canManage} />}
         {found.user.status === 'SUSPENDED' && (
           <Callout tone="danger">This account is suspended - it can’t use the app, so it can’t sell either.</Callout>
         )}
@@ -268,6 +279,54 @@ function DecisionButton({ found, decision }: { found: SellerDetail; decision: Se
         onConfirm={(reason) => decide.mutateAsync(reason)}
       />
     </>
+  )
+}
+
+// The seller asked to stop selling: close the shop, or keep it open saying why.
+function CloseRequest({ found, canManage }: { found: SellerDetail; canManage: boolean }) {
+  const [declining, setDeclining] = useState(false)
+  const decline = useAdminMutation((reason: string) => shopActions.declineClose(found.userId, reason), {
+    toastErrors: false,
+    success: 'Kept open. The seller was told why.',
+  })
+  return (
+    <Section title="Asked to stop selling">
+      <div className="rounded-lg border border-amber-200 bg-amber-50 p-3.5">
+        <p className="text-sm text-zinc-800">
+          They asked to close their shop {found.closeRequestedAt ? formatDateTime(found.closeRequestedAt) : ''}.
+        </p>
+        {found.closeReason ? (
+          <p className="mt-1.5 text-sm break-words whitespace-pre-wrap text-zinc-700">“{found.closeReason}”</p>
+        ) : (
+          <p className="mt-1.5 text-[13px] text-zinc-500">They didn’t say why.</p>
+        )}
+        {canManage ? (
+          <div className="mt-3 flex flex-wrap gap-2">
+            <DecisionButton found={found} decision="close" />
+            <Button size="sm" variant="secondary" icon={<DoorOpen />} onClick={() => setDeclining(true)}>
+              Keep open
+            </Button>
+          </div>
+        ) : (
+          <p className="mt-2 text-[13px] text-zinc-500">Staff who manage the shop answer it.</p>
+        )}
+      </div>
+      <ConfirmDialog
+        open={declining}
+        onClose={() => setDeclining(false)}
+        title="Keep their shop open?"
+        description="Nothing changes; they are told why, and can ask again."
+        confirmLabel="Keep open"
+        reason={{
+          label: 'Why - the seller reads this',
+          placeholder: 'e.g. A buyer is still waiting for an order from you. Finish it first, then ask again.',
+          required: true,
+          minLength: 5,
+          maxLength: 500,
+        }}
+        onConfirm={(reason) => decline.mutateAsync(reason)}
+      />
+    </Section>
   )
 }
 

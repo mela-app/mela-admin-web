@@ -13,7 +13,8 @@ import type {
   SellerStatus,
 } from './types'
 
-export type SellerFilter = SellerStatus | 'ALL'
+// CLOSE_REQUESTED: sellers who asked to stop selling.
+export type SellerFilter = SellerStatus | 'ALL' | 'CLOSE_REQUESTED'
 
 /** A page of sellers in [status]; the waiting list refreshes itself. */
 export function useSellers(
@@ -48,6 +49,12 @@ export const shopActions = {
     api<SellerDetail>(`/admin/shop/sellers/${encodeURIComponent(userId)}/${decision}`, {
       method: 'POST',
       body: reason ? { reason } : {},
+    }),
+  /** Keep the shop open after the seller asked to close; [reason] is what they read. */
+  declineClose: (userId: string, reason: string) =>
+    api<SellerDetail>(`/admin/shop/sellers/${encodeURIComponent(userId)}/close/decline`, {
+      method: 'POST',
+      body: { reason },
     }),
   /** Staff's own product limit; null goes back to the plan's. */
   setProductLimit: (userId: string, productLimit: number | null) =>

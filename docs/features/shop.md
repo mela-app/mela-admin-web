@@ -46,6 +46,7 @@ Categories (also each product's, from phase 2): Clothing, Shoes, Beauty, Phones 
 - A waiting application and an approved or paused shop can be **edited** by its owner; a rejected or revoked one can't (it's a new application instead).
 - Every staff decision changes the row **only from the status it's meant for** (`updateMany … where status in [...]`), so two staff acting at once, or a double click, can't both go through: the second gets `SELLER_STATUS_CONFLICT`. The same guard stops two application taps at once.
 - `approvedAt` is the first approval ("selling since") and survives a pause and resume.
+- A seller may also **ask to stop selling**; staff then close the shop (**CLOSED**, no penalty: apply again any time). See "Stopping selling" at the end.
 
 ### Product limit
 
@@ -385,3 +386,60 @@ Migration `20261214090000_product_contact` (only additions): `direct_messages.pr
 - Tests: backend `product-contacts.service.spec.ts`, the shop cases in `direct-messages.service.spec.ts`; app `test/contact_seller_test.dart`.
 
 Not yet: the web player's inbox shows a product message's text without its card.
+
+## Stopping selling (2026-12)
+
+A seller can stop selling and go back to just buying. They ask; the Mela team closes the shop.
+
+### How it works
+
+- In **My shop**, an approved or paused seller taps **Stop selling**, optionally says why (up to 500 characters) and confirms. Nothing changes yet: the shop keeps selling (or stays paused), and My shop shows "You asked to stop selling" with the date, their words and **Keep selling** to take it back.
+- Staff see it under **Shop › Sellers › Asked to close** (oldest request first; also an "Asked to close" badge on the row and a count on the Overview). On the seller's page, **Close shop** closes it (the reason is optional), and **Keep open** answers no, with a reason the seller reads (5–500 characters) - e.g. open orders still to finish.
+- **CLOSED**: from APPROVED or PAUSED, only when the seller asked (`NO_CLOSE_REQUEST` otherwise - staff who want to end a shop on their own use revoke). The badge, the shop and its products are hidden like a revoke, and a product on screen in a live is taken off. Unlike a revoke it's no penalty: `applyOpensAt` is now, and **Apply again** shows at once (a new application, reviewed as usual). The details can't be edited (`editable: false`).
+- A request is cleared when the shop is closed or revoked, when staff keep it open, or when the seller takes it back. Asking twice is a no-op.
+
+```
+APPROVED / PAUSED ── seller asks ──► (close requested) ── staff: Close shop ──► CLOSED ── apply again ──► PENDING
+                                          │  ▲
+                     seller: Keep selling │  │ staff: Keep open (reason)
+                                          ▼  │
+                                     (no request)
+```
+
+### Notifications
+
+| Type | Title | Body |
+|---|---|---|
+| `SELLER_CLOSED` | Your shop is closed | *Shop* is closed, as you asked. You can apply to sell again any time. |
+| `SELLER_CLOSE_DECLINED` | Your shop stays open for now | the staff's reason |
+
+Always pushed; a tap opens My shop. `seller:changed` is sent on asking, taking back, closing and keeping open, so the seller's other phones follow. The own profile chip reads **Shop closed · Sell again**.
+
+### Audit log
+
+| Action | Who | Recorded |
+|---|---|---|
+| `seller.close_requested` | the seller | shop name, their reason |
+| `seller.close_withdrawn` | the seller | shop name |
+| `seller.closed` | staff | shop name, reason if any |
+| `seller.close_declined` | staff | the reason |
+
+### API
+
+| | |
+|---|---|
+| `POST /v1/me/seller/close` | `{ reason? }` -> the `GET /v1/me/seller` shape; refuses `SELLER_NOT_CLOSABLE` (no approved or paused shop) |
+| `DELETE /v1/me/seller/close` | takes the request back -> the same shape |
+
+`GET /v1/me/seller`'s `seller` adds `closeRequestedAt`, `closeReason`, `canRequestClose`. Console: `GET /v1/admin/shop/sellers?status=CLOSE_REQUESTED` (and `?status=CLOSED`; `counts.CLOSE_REQUESTED`), `POST …/:userId/close` (`{ reason? }`), `POST …/:userId/close/decline` (`{ reason }`); `overview.shop.closeRequests`.
+
+### Data
+
+Migration `20261215100000_seller_close` (only additions): `SellerStatus.CLOSED`, `NotificationType` `SELLER_CLOSED` and `SELLER_CLOSE_DECLINED`, `seller_profiles.closeRequestedAt` and `closeReason`.
+
+### Code
+
+- Backend: `requestClose`, `withdrawClose`, `declineClose` and the `close` decision in `src/sellers/sellers.service.ts`; `SELLER_TRANSITIONS.close` in `seller-rules.ts`; events `seller.close_requested|close_withdrawn|close_declined`; `showcase.service.ts` takes a closed seller's product off screen.
+- Console: the **Asked to close** and **Closed** tabs in `SellersPage.tsx`; `CloseRequest` in `SellerView.tsx`.
+- App: `_StopSelling` and `_CloseRequested` in `my_shop_screen.dart`; `requestClose` / `withdrawClose` on `mySellerProvider`.
+- Tests: backend `sellers.service.spec.ts` ("stopping selling"), `notifications.service.spec.ts`; console `SellerView.test.tsx`; app `test/shop_sellers_test.dart` ("stopping selling").

@@ -19,8 +19,12 @@ push isn't shown - the in-app banner covers it.
   catalog): `STREAM_STARTED`, `NEW_FOLLOWER`, `STREAM_INVITE`,
   `MODERATOR_GRANTED`, `GUEST_INVITE` (a host's stage invite - emitted
   since Phase 6, `onGuestRequestCreated`; see docs/features/guests.md),
-  and the security notices `PASSWORD_ADDED` / `PASSWORD_CHANGED`, and the
-  report outcomes `REPORT_ACTIONED` / `REPORT_DISMISSED`.
+  and the security notices `PASSWORD_ADDED` / `PASSWORD_CHANGED` /
+  `NEW_SIGN_IN` (someone signed in on another device - always pushed, a tap
+  opens Settings > Devices; docs/features/auth.md), and the
+  report outcomes `REPORT_ACTIONED` / `REPORT_DISMISSED`. The shop's own
+  types, `SELLER_CLOSED` / `SELLER_CLOSE_DECLINED` included, are listed in
+  docs/features/shop.md.
 - **Report outcomes** (`onReportResolved`, on `report_case.resolved` -
   docs/features/moderation.md): one row for each person who reported the
   case, with no actor or stream - "We looked into something you reported

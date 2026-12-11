@@ -1,6 +1,7 @@
 // Live shopping (docs/features/shop.md) - shapes of mela-backend's /admin/shop answers.
 
-export type SellerStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'PAUSED' | 'REVOKED'
+// CLOSED: stopped selling at their own request (no penalty).
+export type SellerStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'PAUSED' | 'REVOKED' | 'CLOSED'
 export type SellerPlan = 'FREE'
 export type ProductCategory = 'CLOTHING' | 'SHOES' | 'BEAUTY' | 'ELECTRONICS' | 'HOME' | 'KIDS' | 'FOOD' | 'OTHER'
 
@@ -32,6 +33,9 @@ export interface SellerRow {
   decidedAt: string | null
   // What the seller was told: why it was rejected, paused or revoked.
   decisionReason: string | null
+  // The seller asked to stop selling and nobody answered yet; their own words, if any.
+  closeRequestedAt?: string | null
+  closeReason?: string | null
   createdAt: string
   updatedAt: string
   user: ShopPerson
@@ -42,7 +46,8 @@ export interface SellerPage {
   total: number
   page: number
   pageSize: number
-  counts: Record<SellerStatus, number>
+  // CLOSE_REQUESTED: sellers waiting to stop selling (older servers leave it out).
+  counts: Record<SellerStatus, number> & { CLOSE_REQUESTED?: number }
 }
 
 export interface SellerHistoryEntry {
@@ -73,7 +78,8 @@ export interface SellerDetail extends Omit<SellerRow, 'user'> {
   history: SellerHistoryEntry[]
 }
 
-export type SellerDecision = 'approve' | 'reject' | 'pause' | 'resume' | 'revoke'
+// close: only when the seller asked to stop selling.
+export type SellerDecision = 'approve' | 'reject' | 'pause' | 'resume' | 'revoke' | 'close'
 
 // --- Products ---------------------------------------------------------------------
 

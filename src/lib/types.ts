@@ -116,6 +116,9 @@ export interface AlertTarget {
 export interface DeviceSession {
   id: string
   platform: SessionPlatform
+  // The phone as the app names it ("Samsung SM-A515F"); older servers and apps leave it out.
+  deviceName?: string | null
+  appVersion?: string | null
   createdAt: string
   lastSeenAt: string
   current?: boolean
@@ -149,6 +152,8 @@ export interface Overview {
     sellers?: number
     products?: number
     newProducts24h?: number
+    // Sellers who asked to stop selling, waiting for an answer.
+    closeRequests?: number
     // Buyers' Call/Message taps and "I want this" taps in the last day.
     contacts24h?: number
     wants24h?: number

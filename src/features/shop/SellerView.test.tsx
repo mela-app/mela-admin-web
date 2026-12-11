@@ -116,6 +116,44 @@ describe('a seller application', () => {
     expect(decide).toHaveBeenCalledWith('u-ana', 'reject', 'The phone number does not answer.')
   })
 
+  it('shows a request to stop selling with their words; Close shop needs no reason', async () => {
+    const decide = vi.spyOn(shopActions, 'decide').mockResolvedValue(seller({ status: 'CLOSED' }))
+    await showing(
+      seller({ status: 'APPROVED', closeRequestedAt: '2026-12-11T08:00:00.000Z', closeReason: 'I only want to buy now.' }),
+      ['VIEW_SHOP', 'MANAGE_SHOP'],
+    )
+
+    expect(screen.getByRole('heading', { name: 'Asked to stop selling' })).toBeInTheDocument()
+    expect(screen.getByText('“I only want to buy now.”')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Close shop' }))
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Close shop' }))
+
+    expect(decide).toHaveBeenCalledWith('u-ana', 'close', undefined)
+  })
+
+  it('keeps a shop open only with a reason the seller reads', async () => {
+    const decline = vi.spyOn(shopActions, 'declineClose').mockResolvedValue(seller({ status: 'APPROVED' }))
+    await showing(seller({ status: 'APPROVED', closeRequestedAt: '2026-12-11T08:00:00.000Z' }), ['VIEW_SHOP', 'MANAGE_SHOP'])
+
+    expect(screen.getByText('They didn’t say why.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Keep open' }))
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Keep open' }))
+    expect(decline).not.toHaveBeenCalled()
+
+    await userEvent.type(within(dialog).getByRole('textbox'), 'Finish your open orders first.')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Keep open' }))
+    expect(decline).toHaveBeenCalledWith('u-ana', 'Finish your open orders first.')
+  })
+
+  it('shows the request, without buttons, to staff who only view the shop', async () => {
+    await showing(seller({ status: 'APPROVED', closeRequestedAt: '2026-12-11T08:00:00.000Z' }), ['VIEW_SHOP'])
+
+    expect(screen.getByText('Staff who manage the shop answer it.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Close shop' })).not.toBeInTheDocument()
+  })
+
   it('shows a paused seller what they were told, and offers resume or revoke', async () => {
     await showing(
       seller({ status: 'PAUSED', decisionReason: 'Buyers reported fake products.', approvedAt: '2026-12-01T00:00:00.000Z' }),
@@ -145,6 +183,7 @@ describe('shop labels', () => {
     expect(decisionsFor('PAUSED')).toEqual(['resume', 'revoke'])
     expect(decisionsFor('REJECTED')).toEqual([])
     expect(decisionsFor('REVOKED')).toEqual([])
+    expect(decisionsFor('CLOSED')).toEqual([])
   })
 
   it('groups an Ethiopian phone to read aloud, and leaves others as they are', () => {

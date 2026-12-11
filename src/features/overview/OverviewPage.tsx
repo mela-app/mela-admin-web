@@ -126,8 +126,9 @@ function ShopCard({ shop }: { shop: NonNullable<Overview['shop']> }) {
         </Link>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-3 xl:grid-cols-6">
+      <div className="grid gap-4 sm:grid-cols-3 xl:grid-cols-7">
         <Stat label="Applications waiting" value={count(shop.pendingSellers)} />
+        <Stat label="Asked to close" value={count(shop.closeRequests)} hint="Waiting for an answer" />
         <Stat label="Selling now" value={count(shop.sellers)} />
         <Stat label="Products in shops" value={count(shop.products)} hint="Visible to buyers" />
         <Stat label="Products added, 24 h" value={count(shop.newProducts24h)} />

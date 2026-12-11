@@ -129,6 +129,35 @@ function AnalyticsBody({ data }: { data: AnalyticsOverview }) {
         </Card>
       </div>
 
+      <div className="grid gap-6 xl:grid-cols-2">
+        <Card
+          title="Live shopping"
+          description={`${formatNumber(totals.contacts)} Call or Message taps and ${formatNumber(totals.wants)} "I want this" taps from buyers.`}
+        >
+          <DailyBars
+            label="Buyers contacting sellers and wanting products per day"
+            data={data.days}
+            series={[
+              { key: 'contacts', label: 'Call or Message', fill: 'fill-brand-500', swatch: 'bg-brand-500' },
+              { key: 'wants', label: 'I want this', fill: 'fill-amber-400', swatch: 'bg-amber-400' },
+            ]}
+          />
+        </Card>
+        <Card
+          title="Shops"
+          description={`${formatNumber(totals.sellerApplications)} applications to sell, ${formatNumber(totals.newProducts)} products added.`}
+        >
+          <DailyBars
+            label="Applications to sell and products added per day"
+            data={data.days}
+            series={[
+              { key: 'newProducts', label: 'Products added', fill: 'fill-emerald-500', swatch: 'bg-emerald-500' },
+              { key: 'sellerApplications', label: 'Applications', fill: 'fill-zinc-300', swatch: 'bg-zinc-300' },
+            ]}
+          />
+        </Card>
+      </div>
+
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <RetentionCard data={data} />
         <div className="space-y-6">

@@ -17,6 +17,7 @@ import {
   GRADE_LABELS,
   GRADE_TONES,
   ROLE_LABELS,
+  barScale,
   connectionLabel,
   kbps,
   measure,
@@ -42,6 +43,8 @@ const FINDING_ICON_CLASSES: Record<FindingLevel, string> = {
   info: 'text-sky-600',
   good: 'text-emerald-600',
 }
+// Full pictures a minute where the report starts warning (KEY_FRAMES in live-health-report.ts).
+const KEY_FRAMES_WARN = 12
 
 /**
  * One live's connection health (docs/features/live-health.md): what the
@@ -183,13 +186,16 @@ function MinuteBars({
   limit?: { value: number; label: string }
   barClass: string
 }) {
-  const top = Math.max(max, limit?.value ?? 0, ...minutes.map((minute) => value(minute) ?? 0), 1)
+  const { top, drawLimit } = barScale(Math.max(max, ...minutes.map((minute) => value(minute) ?? 0)), limit?.value)
   const height = 72
   return (
     <figure>
-      <figcaption className="mb-1.5 text-xs font-medium text-zinc-600">{title}</figcaption>
+      <figcaption className="mb-1.5 text-xs font-medium text-zinc-600">
+        {title}
+        {limit && !drawLimit && <span className="font-normal text-zinc-400"> · far below the {limit.label}</span>}
+      </figcaption>
       <div className="relative flex items-end gap-0.5 border-b border-zinc-200" style={{ height }} role="img" aria-label={title}>
-        {limit && (
+        {limit && drawLimit && (
           <div
             className="pointer-events-none absolute inset-x-0 border-t border-dashed border-red-400"
             style={{ bottom: (limit.value / top) * height }}
@@ -337,6 +343,14 @@ const peopleColumns: Array<ColumnDef<HealthPerson>> = [
           <span className={`block ${(row.original.limitBandwidthPct ?? 0) >= 15 ? 'text-amber-700' : 'text-zinc-500'}`}>
             held back {measure(row.original.limitBandwidthPct, '%')} · lost {measure(row.original.sendLossPct, '%')}
           </span>
+          {row.original.keyFramesPerMinute !== null && (
+            <span
+              className={`block ${row.original.keyFramesPerMinute >= KEY_FRAMES_WARN ? 'text-amber-700' : 'text-zinc-500'}`}
+              title="Full pictures (key frames) a minute on the biggest copy: each viewer arriving, or losing the picture, asks for one"
+            >
+              {row.original.keyFramesPerMinute} full pictures/min
+            </span>
+          )}
         </span>
       ),
   },

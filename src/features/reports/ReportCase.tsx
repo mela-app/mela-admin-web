@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Ban, CircleCheck, CircleSlash, Lock, MessageSquareX, Radio, Siren, Trash2 } from 'lucide-react'
+import { Ban, CircleCheck, CircleSlash, Lock, MessageSquareX, Package, Radio, Siren, Trash2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { PersonLink } from '../../components/PersonLink'
 import { StreamStatusBadge, UserStatusBadge } from '../../components/StatusBadges'
@@ -16,6 +16,7 @@ import { formatDateTime, formatNumber, formatPrecise } from '../../lib/format'
 import { REPORT_REASON_LABELS, REPORT_STATUS_LABELS, REPORT_TARGET_LABELS } from '../../lib/labels'
 import { actions, useAdminMutation, useReport } from '../../lib/queries'
 import type { ReportCaseDetail, ReportCaseStatus } from '../../lib/types'
+import { formatPrice } from '../shop/shop-labels'
 import { SuspendUserDialog } from '../users/UserActionDialogs'
 
 const STATUS_TONES: Record<ReportCaseStatus, BadgeTone> = { OPEN: 'warning', ACTIONED: 'success', DISMISSED: 'neutral' }
@@ -85,6 +86,16 @@ function CaseView({ found }: { found: ReportCaseDetail }) {
       <Button key="suspend" size="sm" icon={<Ban />} onClick={() => setConfirming('suspend')}>
         Suspend @{person.username}
       </Button>
+    ),
+    found.targetType === 'PRODUCT' && auth.can('VIEW_SHOP') && (
+      <Link
+        key="open-product"
+        to="/shop/products"
+        search={{ product: found.targetId, state: 'ALL' }}
+        className={buttonClasses('secondary', 'sm')}
+      >
+        <Package /> Open product
+      </Link>
     ),
     found.live && auth.can('VIEW_LIVES') && (
       <Link
@@ -275,6 +286,38 @@ function Reported({ found }: { found: ReportCaseDetail }) {
           ]}
         />
       )
+    case 'PRODUCT': {
+      const photos = (snapshot.photos ?? []).filter((url) => webImage(url))
+      return (
+        <figure className="rounded-lg border border-zinc-200 bg-zinc-50 p-3.5">
+          {photos.length > 0 && (
+            <div className="mb-2 flex gap-2 overflow-x-auto">
+              {photos.map((url, index) => (
+                <img
+                  key={url}
+                  src={url}
+                  alt={`Photo ${index + 1} of the reported product`}
+                  referrerPolicy="no-referrer"
+                  className="size-28 shrink-0 rounded-md border border-zinc-200 object-cover"
+                />
+              ))}
+            </div>
+          )}
+          <p className="text-sm font-medium break-words text-zinc-900">{snapshot.title}</p>
+          {snapshot.priceMinor !== undefined && (
+            <p className="text-[13px] text-zinc-700 tabular-nums">{formatPrice(snapshot.priceMinor, snapshot.currency)}</p>
+          )}
+          {snapshot.caption && <p className="mt-1 text-[13px] break-words text-zinc-700">{snapshot.caption}</p>}
+          {snapshot.description && (
+            <p className="mt-1 text-[13px] break-words whitespace-pre-wrap text-zinc-600">{snapshot.description}</p>
+          )}
+          <figcaption className="mt-2 text-xs text-zinc-500">
+            In {snapshot.shopName ? `“${snapshot.shopName}”` : 'a shop'} by {owner}
+            {!found.targetExists && ' · since deleted or removed'}
+          </figcaption>
+        </figure>
+      )
+    }
     case 'USER':
       return (
         <DescriptionList

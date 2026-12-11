@@ -107,12 +107,16 @@ describe('LiveHealthDetailPage', () => {
     expect(screen.getByText("The host's upload held the video back 70% of the time")).toBeInTheDocument()
     expect(screen.getByText('The server is close: 95 ms round trip')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Server sent out (Mbps)' })).toBeInTheDocument()
-    expect(screen.getByText('50 Mbps limit')).toBeInTheDocument()
+    // 1.9 Mbps against 50: named, not drawn as a line that would flatten the bars.
+    expect(screen.getByText(/far below the 50 Mbps limit/)).toBeInTheDocument()
+    expect(screen.queryByText('50 Mbps limit')).not.toBeInTheDocument()
 
     const people = screen.getByRole('table', { name: 'People measured' })
     expect(within(people).getByText('Kebede')).toBeInTheDocument()
     expect(within(people).getByText('Deleted account')).toBeInTheDocument()
     expect(within(people).getByText(/TCP/)).toBeInTheDocument()
+    // The host's phone: full pictures a minute, amber past the report's warning line.
+    expect(within(people).getByText('18 full pictures/min')).toHaveClass('text-amber-700')
   })
 
   it('exports the live as Markdown', async () => {

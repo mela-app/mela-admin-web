@@ -61,6 +61,7 @@ function liveSection(report: HealthReport): string {
       'Picture sent',
       'Held back (up/cpu)',
       'Lost sent',
+      'Full pictures/min',
       'Got',
       'Picture got',
       'Lost',
@@ -72,7 +73,7 @@ function liveSection(report: HealthReport): string {
       'Codec',
     ]),
   )
-  lines.push(row(Array(20).fill('---')))
+  lines.push(row(Array(21).fill('---')))
   for (const person of report.people) {
     lines.push(
       row([
@@ -87,6 +88,7 @@ function liveSection(report: HealthReport): string {
         picture(person.sendHeight, person.sendFps),
         person.sendKbps === null ? '—' : `${measure(person.limitBandwidthPct, '%')} / ${measure(person.limitCpuPct, '%')}`,
         measure(person.sendLossPct, '%'),
+        measure(person.keyFramesPerMinute),
         kbps(person.recvKbps),
         picture(person.recvHeight, person.recvFps),
         measure(person.recvLossPct, '%'),
@@ -155,7 +157,7 @@ export function healthExportMarkdown(data: HealthExport): string {
     '',
     `Exported ${data.generatedAt.replace('T', ' ').slice(0, 16)} UTC - ${scope}. Server bandwidth: ${data.serverMbps} Mbps.`,
     '',
-    'Measured by the apps every 10 seconds (WebRTC stats). "Held back" = share of time the host\'s phone lowered the video for its upload or processor; "Sound only" = time the server stopped a viewer\'s video because their download couldn\'t carry it; "Sound gaps" = sound the phone had to make up. Web viewers and older apps don\'t report.',
+    'Measured by the apps every 10 seconds (WebRTC stats). "Held back" = share of time the host\'s phone lowered the video for its upload or processor; "Sound only" = time the server stopped a viewer\'s video because their download couldn\'t carry it; "Sound gaps" = sound the phone had to make up; "Full pictures/min" = key frames the host\'s phone sent on its biggest copy - every viewer arriving, or losing the picture, asks for one, and many make the picture softer. Web viewers and older apps don\'t report.',
     '',
     ...data.lives.map(liveSection),
   ].join('\n')

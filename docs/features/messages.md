@@ -1,4 +1,4 @@
-# Direct messages (friends only)
+# Direct messages (friends, and shops)
 
 **Location**: `apps/backend/src/direct-messages` (+ `prisma` models `Conversation`, `DirectMessage`), relays in `apps/backend/src/realtime/realtime.gateway.ts`, the console's reader in `apps/backend/src/admin/messages`; mobile `apps/mobile/lib/features/messages`, the Inbox tab in `lib/features/discovery/discovery_screen.dart`, the Message button in `lib/features/social/presentation/profile_screen.dart`; web player `apps/web/src/messages`; console `apps/admin-web/src/features/messages`
 **Plan reference**: plan §6.15 (client request, 2026-09-30)
@@ -9,7 +9,9 @@
 
 Two people who **follow each other** (friends, plan §6.10) can send each other private text messages. Home gets a third tab next to For You and Following - **Inbox** - with a badge counting unread messages; it lists conversations, newest first, and a friend's profile has a **Message** button.
 
-**Only friends can send.** `POST .../messages` checks `SocialService.isFriend` (mutual follows) on every send; anyone else gets `403 NOT_FRIENDS`. A conversation isn't deleted when that changes: after an unfollow (or a block, which deletes follows both ways, docs/features/social.md) the history stays readable, and the composer is replaced by "You can message each other again once you both follow each other." Following each other again reopens it.
+**Shops** (live shopping phase 5, docs/features/shop.md): anyone not blocked either way can also message an approved, active seller, and the seller can reply to whoever wrote; a paused or revoked seller is back to friends only. Such messages have an extra pace limit, and may carry a **product card** (`direct_messages.productId`). Everything below about friends applies to them too.
+
+**Only friends can send** (apart from shops). `POST .../messages` checks `SocialService.isFriend` (mutual follows) on every send; anyone else gets `403 NOT_FRIENDS`. A conversation isn't deleted when that changes: after an unfollow (or a block, which deletes follows both ways, docs/features/social.md) the history stays readable, and the composer is replaced by "You can message each other again once you both follow each other." Following each other again reopens it.
 
 **Storage**: one `conversations` row per pair of people - the smaller user id always in `userAId`, so whoever writes first finds the same row (`@@unique([userAId, userBId])`) - and its `direct_messages` (`senderId`, `recipientId`, `text`, `clientId`, `readAt`, UUIDv7 ids, so ordering by id is ordering by time). `lastMessageAt` orders the inbox. Deleting a user cascades to their conversations and messages. Migration `20261001090000_direct_messages`.
 

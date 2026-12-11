@@ -30,6 +30,10 @@ const data: AnalyticsOverview = {
     liveMinutes: 1500,
     viewerMinutes: 12_000,
     installs: 60,
+    sellerApplications: 4,
+    newProducts: 12,
+    contacts: 37,
+    wants: 95,
     dailyActive: 210,
     weeklyActive: 640,
     monthlyActive: 900,
@@ -37,8 +41,32 @@ const data: AnalyticsOverview = {
     monthlyByPlatform: [{ platform: 'ANDROID', users: 900 }],
   },
   days: [
-    { day: '2026-11-02', newUsers: 3, activeUsers: 200, lives: 2, liveMinutes: 90, viewerMinutes: 400, installs: 2 },
-    { day: '2026-11-03', newUsers: 4, activeUsers: 210, lives: 1, liveMinutes: 30, viewerMinutes: 100, installs: 1 },
+    {
+      day: '2026-11-02',
+      newUsers: 3,
+      activeUsers: 200,
+      lives: 2,
+      liveMinutes: 90,
+      viewerMinutes: 400,
+      installs: 2,
+      sellerApplications: 1,
+      newProducts: 5,
+      contacts: 20,
+      wants: 60,
+    },
+    {
+      day: '2026-11-03',
+      newUsers: 4,
+      activeUsers: 210,
+      lives: 1,
+      liveMinutes: 30,
+      viewerMinutes: 100,
+      installs: 1,
+      sellerApplications: 0,
+      newProducts: 2,
+      contacts: 17,
+      wants: 35,
+    },
   ],
   retention: [{ week: '2026-10-26', size: 40, d1: 55, d7: null, d30: null }],
   topHosts: [
@@ -104,6 +132,10 @@ describe('AnalyticsPage', () => {
     expect(screen.getByText('45 · 75%')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Ana/ })).toHaveAttribute('href', '/users/h1')
     expect(screen.getByText('100 h')).toBeInTheDocument()
+
+    // Live shopping.
+    expect(screen.getByText('37 Call or Message taps and 95 "I want this" taps from buyers.')).toBeInTheDocument()
+    expect(screen.getByText('4 applications to sell, 12 products added.')).toBeInTheDocument()
   })
 })
 
@@ -114,9 +146,9 @@ describe('the analytics data', () => {
 
   it('exports a row a day', () => {
     expect(analyticsCsv(data).split('\n')).toEqual([
-      'Day (UTC),Active users,New accounts,Installs,Lives started,Minutes live,Minutes watched',
-      '2026-11-02,200,3,2,2,90,400',
-      '2026-11-03,210,4,1,1,30,100',
+      'Day (UTC),Active users,New accounts,Installs,Lives started,Minutes live,Minutes watched,Seller applications,Products added,Call or Message taps,I want this taps',
+      '2026-11-02,200,3,2,2,90,400,1,5,20,60',
+      '2026-11-03,210,4,1,1,30,100,0,2,17,35',
       '',
     ])
   })

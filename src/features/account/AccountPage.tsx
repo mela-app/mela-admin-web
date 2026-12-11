@@ -192,11 +192,13 @@ function SessionsCard() {
                 <Icon className="size-4 shrink-0 text-zinc-400" aria-hidden />
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-2 text-sm font-medium text-zinc-900">
-                    {PLATFORM_LABELS[session.platform]}
+                    {session.deviceName ?? PLATFORM_LABELS[session.platform]}
                     {session.current && <Badge tone="success">This session</Badge>}
                   </p>
                   <p className="text-xs text-zinc-500">
-                    Signed in {formatDateTime(session.createdAt)} · active <RelativeTime value={session.lastSeenAt} />
+                    {session.deviceName ? `${PLATFORM_LABELS[session.platform]} · ` : ''}
+            {session.appVersion ? `app ${session.appVersion} · ` : ''}Signed in {formatDateTime(session.createdAt)} · active{' '}
+            <RelativeTime value={session.lastSeenAt} />
                   </p>
                 </div>
                 {!session.current && (

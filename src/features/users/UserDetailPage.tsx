@@ -386,9 +386,11 @@ function SessionsPanel({ userId }: { userId: string }) {
     <ul className="divide-y divide-zinc-100">
       {sessions.data.items.map((session) => (
         <li key={session.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
-          <span className="font-medium text-zinc-900">{PLATFORM_LABELS[session.platform]}</span>
+          <span className="font-medium text-zinc-900">{session.deviceName ?? PLATFORM_LABELS[session.platform]}</span>
           <span className="text-[13px] text-zinc-500">
-            Signed in {formatDateTime(session.createdAt)} · active <RelativeTime value={session.lastSeenAt} />
+            {session.deviceName ? `${PLATFORM_LABELS[session.platform]} · ` : ''}
+            {session.appVersion ? `app ${session.appVersion} · ` : ''}Signed in {formatDateTime(session.createdAt)} · active{' '}
+            <RelativeTime value={session.lastSeenAt} />
           </span>
         </li>
       ))}

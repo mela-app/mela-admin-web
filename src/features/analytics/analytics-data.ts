@@ -15,6 +15,10 @@ export function analyticsCsv(data: AnalyticsOverview): string {
     'Lives started',
     'Minutes live',
     'Minutes watched',
+    'Seller applications',
+    'Products added',
+    'Call or Message taps',
+    'I want this taps',
   ]
   const rows = data.days.map((day) => [
     day.day,
@@ -24,6 +28,10 @@ export function analyticsCsv(data: AnalyticsOverview): string {
     day.lives,
     day.liveMinutes,
     day.viewerMinutes,
+    day.sellerApplications,
+    day.newProducts,
+    day.contacts,
+    day.wants,
   ])
   return [header, ...rows].map((row) => row.map(quote).join(',')).join('\n') + '\n'
 }

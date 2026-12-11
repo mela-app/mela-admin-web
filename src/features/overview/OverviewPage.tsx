@@ -106,8 +106,36 @@ function OverviewBody({ data }: { data: Overview | undefined }) {
         </Card>
       </div>
 
+      {data?.shop && <ShopCard shop={data.shop} />}
+
       {showLives && <LiveNowCard data={data} />}
     </div>
+  )
+}
+
+// Live shopping at a glance (docs/features/shop.md) - for staff who may see the shop.
+function ShopCard({ shop }: { shop: NonNullable<Overview['shop']> }) {
+  const count = (value: number | undefined) => (value === undefined ? '-' : formatNumber(value))
+  return (
+    <Card
+      title="Shop"
+      description="Sellers, what buyers can see in shops, and what buyers did in the last day."
+      actions={
+        <Link to="/shop" className="inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:text-brand-700">
+          Sellers <ArrowRight className="size-4" aria-hidden />
+        </Link>
+      }
+    >
+      <div className="grid gap-4 sm:grid-cols-3 xl:grid-cols-7">
+        <Stat label="Applications waiting" value={count(shop.pendingSellers)} />
+        <Stat label="Asked to close" value={count(shop.closeRequests)} hint="Waiting for an answer" />
+        <Stat label="Selling now" value={count(shop.sellers)} />
+        <Stat label="Products in shops" value={count(shop.products)} hint="Visible to buyers" />
+        <Stat label="Products added, 24 h" value={count(shop.newProducts24h)} />
+        <Stat label="Buyers contacting, 24 h" value={count(shop.contacts24h)} hint="Call and Message taps" />
+        <Stat label='"I want this", 24 h' value={count(shop.wants24h)} />
+      </div>
+    </Card>
   )
 }
 

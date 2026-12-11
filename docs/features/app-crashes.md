@@ -17,7 +17,7 @@ Four kinds of report, all `app_crashes` rows (`AppCrashKind`):
 | `OTHER` | Excessive resource use, a failed start | `ApplicationExitInfo` |
 | `DART_ERROR` | An error nothing caught - the app lived through it (`fatal: false`) | `FlutterError.onError` / `PlatformDispatcher.onError`, as it happens |
 
-Each report carries **breadcrumbs**: the last 30 steps the app noted (`CrashWatch.note`) - every screen (the router's location), `home preview <id>`, `live video: viewer joining (livekit)`, `... releasing`, `host publishing`, `app start`. They're written to a file natively as they happen, so even a native crash keeps them; the report for the most recent exit gets the session's trail.
+Each report carries **breadcrumbs**: the last 30 steps the app noted (`CrashWatch.note`) - every screen (the router's location), `home preview <id>`, `live video: viewer joining (livekit)`, `... releasing`, `host publishing (livekit, h264)` (the codec: h264 on iPhone, vp8 on Android), `live camera: steady preview` (how the camera steadies the picture - preview, optical, video, standard or none; docs/features/video-provider.md, "Camera settings"), `app start`. They're written to a file natively as they happen, so even a native crash keeps them; the report for the most recent exit gets the session's trail.
 
 ## Backend
 

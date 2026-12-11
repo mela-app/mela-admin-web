@@ -2,7 +2,7 @@
 
 Mela becomes a live shopping app: approved sellers keep a shop of products, show them in their lives (by hand on camera or as a photo laid over the live), and buyers browse, search and contact sellers by phone or private message. There's no in-app payment yet; the design leaves room for it.
 
-Status: **planned (2026-12-08)**, not started. Decisions from the product owner are marked ✔; all questions are decided (section 8).
+Status: **in progress** - phase 1 (sellers) done 2026-12-10, phase 2 (shop and products) done 2026-12-11, phase 3 (Shopping tab and search) done 2026-12-12, phase 4 (live showcase) done 2026-12-13, phase 5 (contact) done 2026-12-14 - the first live shopping release is complete; what's built is described in [features/shop.md](./features/shop.md). Decisions from the product owner are marked ✔; all questions are decided (section 8).
 
 ---
 
@@ -50,7 +50,7 @@ Live shopping apps succeed through a few mechanics:
 
 ### 3.3 Products ✔
 - Fields: **up to 5 photos** (first is the cover; shrunk on the phone to ~1280 px JPEG, ~250 KB), **name**, **price** (whole birr shown, stored in minor units with a `currency`, `ETB`), **caption** (one line), **description**, **category**, **condition** (new / used), **stock** (optional), optional **tags**.
-- **Limit: 10 products per seller** ✔, counted over products not deleted. The limit comes from the seller's **plan** (`FREE` = 10), so subscriptions later just add plans with bigger limits; staff can also give one seller a custom limit.
+- **Limit: 5 products per seller** ✔ (was 10 until 2026-12-09; sellers with more keep them but can't add), counted over products not deleted. The limit comes from the seller's **plan** (`FREE` = 5), so subscriptions later just add plans with bigger limits; staff can also give one seller a custom limit.
 - The seller **edits and deletes** their products ✔, and can mark one **sold out** by hand (it stays visible as sold out, can't be shown in a live). There's no automatic sold-out ✔: no orders yet.
 - Staff can **hide** a product (gone from everywhere but the seller sees "Hidden by Mela: <reason>"), **unhide**, or **remove** it ✔.
 - Products can be **reported** by anyone (a new report target, `PRODUCT`, in the existing Reports flow).
@@ -109,7 +109,7 @@ Search products "in every way":
 - **Sort**: best match, newest, price low→high, price high→low.
 - **Amharic and English** both: full-text with the language-neutral (`simple`) configuration and trigrams; tested on Amharic before release.
 - Sellers searchable too ("shops"), and the existing people and lives search stays.
-- Database: PostgreSQL `pg_trgm` extension with trigram indexes plus a `tsvector` column (see open question 6).
+- Database: PostgreSQL `pg_trgm` extension with a trigram index on a lowercase search text (decision 6); full-text rank is computed for the matches only, so no stored `tsvector` is needed.
 
 ### 3.8 Console ✔
 New **Shop** section (permissions `VIEW_SHOP` / `MANAGE_SHOP`):
@@ -139,7 +139,7 @@ SellerProfile  userId (PK) · status PENDING|APPROVED|REJECTED|PAUSED|REVOKED ·
                decidedById · decisionReason · pausedAt · pausedReason
 Product        id · sellerId · title · caption · description · priceMinor (Int) · currency ·
                category · condition · stock? · tags[] · status ACTIVE|SOLD_OUT|DELETED ·
-               hiddenAt · hiddenById · hiddenReason · searchVector (tsvector) · createdAt · updatedAt
+               hiddenAt · hiddenById · hiddenReason · searchText (trigram-indexed) · createdAt · updatedAt
 ProductPhoto   id · productId · url · position
 LiveShowcase   on Stream: showcaseProductId · showcasePhoto · showcaseMinimized · showcaseX · showcaseY
 LiveProduct    streamId · productId · firstShownAt · lastShownAt   (the 🛍 list, the console's history)
@@ -201,3 +201,31 @@ Phases 1–5 together make the first live shopping release; each can ship on its
 5. **Staff and products** ✔: staff hide, unhide and remove; only the seller edits.
 6. **Database extension** ✔: the search migration enables `pg_trgm`; if the production database user isn't allowed to, devops runs `CREATE EXTENSION pg_trgm;` once before that release.
 7. **Shopping feed** ✔: endless scrolling, 20 products a page by cursor, next page fetched ahead, full-screen swipe from product to product (3.4).
+
+## 9. To do: next live shopping features (2026-12)
+
+Chosen by the product owner on 2026-12-11; not built yet. Each makes showing a product on camera easier for the seller or more engaging for viewers, and none needs payments.
+
+### 9.1 Quick show (without uploading) - to do
+- In the live, the seller taps **Quick show**, types a name and price (for example "Black leather bag - 1,500 Birr") and may snap one photo with the camera.
+- It goes up on screen like a shop product: viewers tap it, see the price, and tap **I want this**, **Call** or **Message**.
+- It belongs to that live only. It is **not** saved to the shop, so it doesn't use a product slot (the free plan has 5), and it's gone when the live ends.
+- Later, with subscriptions: **Save to my shop** on a quick item, which needs a free slot.
+- Open questions: is the photo kept after the live (for the seller's "people who want this" list)? Can staff see quick items in the console (they should, for reports)?
+
+### 9.2 "Showing next" lineup - to do
+- Before or during the live, the seller picks and orders the items they'll show (shop products and quick items).
+- Viewers see a small **Coming up** strip (the next 2-3 items), so someone waiting for one item stays to see it.
+- The seller taps **Next** to put the next item on screen: no searching the list while talking to the camera.
+- Late joiners get the lineup with the room state, like the shown product.
+
+### 9.3 Ask the host - to do
+- On the shown product's sheet, viewers tap a quick question: **Show the back**, **Sizes?**, **Is it original?**, **Show it closer**, **Price for 2?**, or type a short one.
+- The host sees them in a small list beside the product, grouped and counted ("Show the back ×7"), apart from the chat, and taps **Answered** after showing it.
+- Not a chat message (the chat stays untouched, section 1). Limited per person, and the host can clear the list.
+
+### 9.4 Recording as a live setting - to do
+- Today a live is kept out of screen recordings and screenshots for every viewer, and the host allows viewers **one by one** from their profile card (features/streams.md, "Recording permission"). With many buyers in a live that's too much work for the host.
+- New: on the go-live preview, next to **Who can watch**, a **Who can record** setting, chosen once for the whole live: **Nobody** (default, as today) or **Everyone** (no protection for any viewer).
+- The host can change it during the live from the live settings; viewers' phones follow at once (protection on or off), and late joiners and reconnects get it with the room state.
+- Open question: keep the per-viewer **Allow recording** for "Nobody" lives, or remove it to keep things simple?

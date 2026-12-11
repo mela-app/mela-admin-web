@@ -73,6 +73,9 @@ export interface HealthPerson {
   sendKbps: number | null
   sendHeight: number | null
   sendFps: number | null
+  // Full pictures (key frames) a minute on the biggest layer, and the server's asks for one; null from older apps.
+  keyFramesPerMinute: number | null
+  pliPerMinute: number | null
   limitBandwidthPct: number | null
   limitCpuPct: number | null
   sendLossPct: number | null

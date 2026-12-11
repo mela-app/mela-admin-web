@@ -62,3 +62,15 @@ export function connectionLabel(person: Pick<HealthPerson, 'protocol' | 'candida
 export function phoneLabel(person: Pick<HealthPerson, 'deviceModel' | 'appVersion'>): string {
   return [person.deviceModel, person.appVersion ? `v${person.appVersion}` : null].filter(Boolean).join(' · ') || '—'
 }
+
+/**
+ * How tall a minute chart is, and whether its limit line is drawn. A limit far
+ * above everything measured (the server's 1 Gbps against a few Mbps) would
+ * flatten every bar to nothing, so it's only drawn once the bars reach a
+ * quarter of it - the page names it instead.
+ */
+export function barScale(peak: number, limit?: number): { top: number; drawLimit: boolean } {
+  const top = Math.max(peak, 1)
+  if (limit === undefined || top < limit / 4) return { top, drawLimit: false }
+  return { top: Math.max(top, limit), drawLimit: true }
+}

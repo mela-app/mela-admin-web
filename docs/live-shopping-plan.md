@@ -201,3 +201,31 @@ Phases 1–5 together make the first live shopping release; each can ship on its
 5. **Staff and products** ✔: staff hide, unhide and remove; only the seller edits.
 6. **Database extension** ✔: the search migration enables `pg_trgm`; if the production database user isn't allowed to, devops runs `CREATE EXTENSION pg_trgm;` once before that release.
 7. **Shopping feed** ✔: endless scrolling, 20 products a page by cursor, next page fetched ahead, full-screen swipe from product to product (3.4).
+
+## 9. To do: next live shopping features (2026-12)
+
+Chosen by the product owner on 2026-12-11; not built yet. Each makes showing a product on camera easier for the seller or more engaging for viewers, and none needs payments.
+
+### 9.1 Quick show (without uploading) - to do
+- In the live, the seller taps **Quick show**, types a name and price (for example "Black leather bag - 1,500 Birr") and may snap one photo with the camera.
+- It goes up on screen like a shop product: viewers tap it, see the price, and tap **I want this**, **Call** or **Message**.
+- It belongs to that live only. It is **not** saved to the shop, so it doesn't use a product slot (the free plan has 5), and it's gone when the live ends.
+- Later, with subscriptions: **Save to my shop** on a quick item, which needs a free slot.
+- Open questions: is the photo kept after the live (for the seller's "people who want this" list)? Can staff see quick items in the console (they should, for reports)?
+
+### 9.2 "Showing next" lineup - to do
+- Before or during the live, the seller picks and orders the items they'll show (shop products and quick items).
+- Viewers see a small **Coming up** strip (the next 2-3 items), so someone waiting for one item stays to see it.
+- The seller taps **Next** to put the next item on screen: no searching the list while talking to the camera.
+- Late joiners get the lineup with the room state, like the shown product.
+
+### 9.3 Ask the host - to do
+- On the shown product's sheet, viewers tap a quick question: **Show the back**, **Sizes?**, **Is it original?**, **Show it closer**, **Price for 2?**, or type a short one.
+- The host sees them in a small list beside the product, grouped and counted ("Show the back ×7"), apart from the chat, and taps **Answered** after showing it.
+- Not a chat message (the chat stays untouched, section 1). Limited per person, and the host can clear the list.
+
+### 9.4 Recording as a live setting - to do
+- Today a live is kept out of screen recordings and screenshots for every viewer, and the host allows viewers **one by one** from their profile card (features/streams.md, "Recording permission"). With many buyers in a live that's too much work for the host.
+- New: on the go-live preview, next to **Who can watch**, a **Who can record** setting, chosen once for the whole live: **Nobody** (default, as today) or **Everyone** (no protection for any viewer).
+- The host can change it during the live from the live settings; viewers' phones follow at once (protection on or off), and late joiners and reconnects get it with the room state.
+- Open question: keep the per-viewer **Allow recording** for "Nobody" lives, or remove it to keep things simple?

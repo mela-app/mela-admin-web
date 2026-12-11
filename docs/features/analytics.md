@@ -21,6 +21,7 @@ On the page:
 - **Active today / this week / this month**, with the share of the month's users who come on a given day, and **new accounts** (app users only - staff are left out everywhere).
 - **Active users and new accounts per day**, **lives started per day** (with minutes live in all) and **minutes watched per day** - charts with the numbers in a table for screen readers.
 - **Coming back**: for each of the last 8 weeks' sign-ups (weeks start Monday, UTC), the share who used the app again the next day, in their second week (days 7-13) and a month on (days 30-36). A window that hasn't passed yet for that week shows "—", not 0%.
+- **Live shopping** (docs/features/shop.md): buyers' Call or Message taps and "I want this" taps per day, and **Shops**: applications to sell and products added per day (the CSV has these columns too).
 - **Where installs come from** and **this month's users, by phone**.
 - **Hosts watched most**: top 10 by minutes watched in their lives this period, with lives, viewers, most at once and likes; a host links to their account page.
 

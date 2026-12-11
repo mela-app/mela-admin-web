@@ -23,6 +23,8 @@ import {
   liveHealthSearch,
   auditSearch,
   hostingSearch,
+  shopSearch,
+  productsSearch,
   liveChatSearch,
   messagesSearch,
   phrasesSearch,
@@ -198,6 +200,23 @@ const crashesRoute = createRoute({
 })
 
 // How lives' video and sound got through (docs/features/live-health.md) - part of watching lives.
+// Live shopping: seller applications and sellers (docs/features/shop.md).
+const shopRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/shop',
+  validateSearch: shopSearch,
+  beforeLoad: needs('VIEW_SHOP'),
+  component: lazyRouteComponent(() => import('../features/shop/SellersPage'), 'SellersPage'),
+})
+
+const productsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/shop/products',
+  validateSearch: productsSearch,
+  beforeLoad: needs('VIEW_SHOP'),
+  component: lazyRouteComponent(() => import('../features/shop/ProductsPage'), 'ProductsPage'),
+})
+
 const liveHealthRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/live-health',
@@ -276,6 +295,8 @@ const routeTree = rootRoute.addChildren([
     appUpdatesRoute,
     crashesRoute,
     liveHealthRoute,
+    shopRoute,
+    productsRoute,
     liveHealthLiveRoute,
     accountRoute,
     dataRoute,

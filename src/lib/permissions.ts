@@ -81,6 +81,24 @@ export const ACCESS_AREAS: AccessArea[] = [
     ],
   },
   {
+    key: 'shop',
+    label: 'Shop',
+    levels: [
+      {
+        value: 'view',
+        label: 'View',
+        description: 'See seller applications and sellers, with their shop details and history.',
+        grants: ['VIEW_SHOP'],
+      },
+      {
+        value: 'manage',
+        label: 'Manage',
+        description: "Also approve or reject applications, pause, resume or revoke sellers, and set a seller's product limit.",
+        grants: ['VIEW_SHOP', 'MANAGE_SHOP'],
+      },
+    ],
+  },
+  {
     key: 'alerts',
     label: 'Alerts',
     levels: [

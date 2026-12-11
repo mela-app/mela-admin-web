@@ -19,7 +19,9 @@ import {
   ShieldBan,
   ShieldOff,
   ShieldUser,
+  Package,
   Smartphone,
+  Store,
   Users,
   X,
   type LucideIcon,
@@ -47,6 +49,8 @@ type NavTarget =
   | '/crashes'
   | '/live-health'
   | '/hosting'
+  | '/shop'
+  | '/shop/products'
   | '/reports'
   | '/alerts'
   | '/phrases'
@@ -160,6 +164,19 @@ function Sidebar() {
       ],
     },
     {
+      label: 'Shop',
+      items: [
+        {
+          to: '/shop',
+          label: 'Sellers',
+          icon: Store,
+          count: overview.data?.shop?.pendingSellers,
+          needs: 'VIEW_SHOP',
+        },
+        { to: '/shop/products', label: 'Products', icon: Package, needs: 'VIEW_SHOP' },
+      ],
+    },
+    {
       label: 'Safety',
       items: [
         {
@@ -241,7 +258,8 @@ function NavLink({ item }: { item: NavItem }) {
   return (
     <Link
       to={item.to}
-      activeOptions={{ exact: item.to === '/' }}
+      // A section's first page isn't lit up on the section's other pages (/shop vs /shop/products).
+      activeOptions={{ exact: item.to === '/' || item.to === '/shop' }}
       className={cn(
         'group flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] font-medium text-zinc-600',
         'hover:bg-zinc-100 hover:text-zinc-900',

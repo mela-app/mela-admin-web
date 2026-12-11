@@ -21,6 +21,7 @@ import { ScopedAuditTable } from '../audit/AuditTable'
 import { HostHostingCard, HostingBadge } from '../hosting/HostingStatus'
 import { LiveHostingPanel } from '../hosting/LiveHostingPanel'
 import { ChatLog } from './ChatLog'
+import { LiveProducts } from './LiveProducts'
 
 const routeApi = getRouteApi('/_app/streams/$streamId')
 
@@ -59,6 +60,7 @@ function StreamView({ stream }: { stream: StreamDetail }) {
     [
       { value: 'chat', label: 'Chat log', shown: true },
       { value: 'people', label: 'Guests and moderators', shown: true },
+      { value: 'products', label: 'Products', shown: (stream.products?.length ?? 0) > 0 },
       { value: 'hosting', label: 'Hosting', shown: auth.can('VIEW_HOSTING_RESTRICTIONS') },
       { value: 'activity', label: 'Activity', shown: auth.can('VIEW_AUDIT_LOG') },
     ] satisfies Array<{ value: StreamTab; label: string; shown: boolean }>
@@ -174,6 +176,7 @@ function StreamView({ stream }: { stream: StreamDetail }) {
           </div>
           {tab === 'chat' && <ChatLog streamId={stream.id} hostId={stream.host.id} live={live} />}
           {tab === 'people' && <PeoplePanel stream={stream} />}
+          {tab === 'products' && <LiveProducts products={stream.products ?? []} />}
           {tab === 'hosting' && <LiveHostingPanel stream={stream} />}
           {tab === 'activity' && (
             <ScopedAuditTable filter={{ streamId: stream.id }} emptyText="Nothing has been recorded for this live yet." />

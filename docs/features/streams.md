@@ -83,6 +83,7 @@ A short, see-through text the host puts on the stage, for example "Bingo round 3
 - **`DELETE /v1/streams/:id/board`:** takes it down (`LiveBoardService`, `src/live-board`).
 - **Text rules:** at most 4 lines and 120 characters. Spaces in a line are tidied and blank lines dropped (`cleanBoardText`). Live chat's banned-phrase filter applies (REJECT refuses with `BOARD_BLOCKED`, MASK masks), and so does its link policy (`LINK_NOT_ALLOWED`).
 - **Realtime:** event `stream.board_changed` → `stream:board {streamId, board}` to the room. The room state from `stream:join`, `stream:watch` and `stream:host_join` carries `board`, so late joiners and reconnects get it. `POST /streams` and `/join` answers carry it as `boardText`/`boardX`/`boardY`.
+- **Products** (live shopping, [shop.md](./shop.md#phase-4-showing-products-in-a-live)): a seller host can also show a product over the live - `stream:showcase`, and `showcase` / `shownCount` in the same room state.
 
 **App.**
 - **On screen:** `LiveBoardView` on the stage (`LiveStage.board`), above the video and guests and under the controls and chat. It's never hidden with the controls. Its area is the video, clear of the top bar and bottom controls, so dragging can't put it under a button.

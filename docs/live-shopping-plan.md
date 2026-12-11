@@ -2,7 +2,7 @@
 
 Mela becomes a live shopping app: approved sellers keep a shop of products, show them in their lives (by hand on camera or as a photo laid over the live), and buyers browse, search and contact sellers by phone or private message. There's no in-app payment yet; the design leaves room for it.
 
-Status: **planned (2026-12-08)**, not started. Decisions from the product owner are marked ✔; all questions are decided (section 8).
+Status: **in progress** - phase 1 (sellers) done 2026-12-10, phase 2 (shop and products) done 2026-12-11, phase 3 (Shopping tab and search) done 2026-12-12, phase 4 (live showcase) done 2026-12-13, phase 5 (contact) done 2026-12-14 - the first live shopping release is complete; what's built is described in [features/shop.md](./features/shop.md). Decisions from the product owner are marked ✔; all questions are decided (section 8).
 
 ---
 
@@ -50,7 +50,7 @@ Live shopping apps succeed through a few mechanics:
 
 ### 3.3 Products ✔
 - Fields: **up to 5 photos** (first is the cover; shrunk on the phone to ~1280 px JPEG, ~250 KB), **name**, **price** (whole birr shown, stored in minor units with a `currency`, `ETB`), **caption** (one line), **description**, **category**, **condition** (new / used), **stock** (optional), optional **tags**.
-- **Limit: 10 products per seller** ✔, counted over products not deleted. The limit comes from the seller's **plan** (`FREE` = 10), so subscriptions later just add plans with bigger limits; staff can also give one seller a custom limit.
+- **Limit: 5 products per seller** ✔ (was 10 until 2026-12-09; sellers with more keep them but can't add), counted over products not deleted. The limit comes from the seller's **plan** (`FREE` = 5), so subscriptions later just add plans with bigger limits; staff can also give one seller a custom limit.
 - The seller **edits and deletes** their products ✔, and can mark one **sold out** by hand (it stays visible as sold out, can't be shown in a live). There's no automatic sold-out ✔: no orders yet.
 - Staff can **hide** a product (gone from everywhere but the seller sees "Hidden by Mela: <reason>"), **unhide**, or **remove** it ✔.
 - Products can be **reported** by anyone (a new report target, `PRODUCT`, in the existing Reports flow).
@@ -109,7 +109,7 @@ Search products "in every way":
 - **Sort**: best match, newest, price low→high, price high→low.
 - **Amharic and English** both: full-text with the language-neutral (`simple`) configuration and trigrams; tested on Amharic before release.
 - Sellers searchable too ("shops"), and the existing people and lives search stays.
-- Database: PostgreSQL `pg_trgm` extension with trigram indexes plus a `tsvector` column (see open question 6).
+- Database: PostgreSQL `pg_trgm` extension with a trigram index on a lowercase search text (decision 6); full-text rank is computed for the matches only, so no stored `tsvector` is needed.
 
 ### 3.8 Console ✔
 New **Shop** section (permissions `VIEW_SHOP` / `MANAGE_SHOP`):
@@ -139,7 +139,7 @@ SellerProfile  userId (PK) · status PENDING|APPROVED|REJECTED|PAUSED|REVOKED ·
                decidedById · decisionReason · pausedAt · pausedReason
 Product        id · sellerId · title · caption · description · priceMinor (Int) · currency ·
                category · condition · stock? · tags[] · status ACTIVE|SOLD_OUT|DELETED ·
-               hiddenAt · hiddenById · hiddenReason · searchVector (tsvector) · createdAt · updatedAt
+               hiddenAt · hiddenById · hiddenReason · searchText (trigram-indexed) · createdAt · updatedAt
 ProductPhoto   id · productId · url · position
 LiveShowcase   on Stream: showcaseProductId · showcasePhoto · showcaseMinimized · showcaseX · showcaseY
 LiveProduct    streamId · productId · firstShownAt · lastShownAt   (the 🛍 list, the console's history)

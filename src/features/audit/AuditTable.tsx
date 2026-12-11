@@ -30,6 +30,7 @@ const TARGET_NAMES: Record<string, string> = {
   CAMPAIGN: 'Campaign',
   ANNOUNCEMENT: 'Banner',
   SCHEDULED_LIVE: 'Scheduled live',
+  PRODUCT: 'Product',
 }
 
 interface AuditTableProps {
@@ -409,6 +410,18 @@ function TargetLink({ entry, onNavigate }: { entry: AuditEntry; onNavigate: () =
       if (!auth.can('VIEW_HOSTING_RESTRICTIONS')) break
       return (
         <Link to="/hosting" search={{ tab: 'reasons' }} onClick={onNavigate} className={className}>
+          {label}
+        </Link>
+      )
+    case 'PRODUCT':
+      if (!auth.can('VIEW_SHOP') || !entry.targetId) break
+      return (
+        <Link
+          to="/shop/products"
+          search={{ product: entry.targetId, state: 'ALL' }}
+          onClick={onNavigate}
+          className={className}
+        >
           {label}
         </Link>
       )

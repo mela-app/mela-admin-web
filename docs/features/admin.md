@@ -297,6 +297,13 @@ watching, top hosts, install sources - docs/features/analytics.md. Growth >
 **Campaigns** (`VIEW_CAMPAIGNS` / `MANAGE_CAMPAIGNS`): push campaigns to an
 audience, in-app banners, featured hosts - docs/features/campaigns.md.
 
+### Shop (2026-12)
+
+Shop > **Sellers** (`VIEW_SHOP` / `MANAGE_SHOP`): seller applications and
+sellers - approve, reject, pause, resume, revoke, a seller's own product
+limit. Shop > **Products**: hide, show again, remove - docs/features/shop.md.
+Audit category `SHOP`.
+
 ### Video (super admins)
 
 The **Video** page (`/video`, under System; 2026-10) switches where new lives

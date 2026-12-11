@@ -24,6 +24,8 @@ export type AdminPermission =
   | 'VIEW_ANALYTICS'
   | 'VIEW_CAMPAIGNS'
   | 'MANAGE_CAMPAIGNS'
+  | 'VIEW_SHOP'
+  | 'MANAGE_SHOP'
 export type UserStatus = 'ACTIVE' | 'SUSPENDED'
 export type SessionPlatform = 'ANDROID' | 'IOS' | 'WEB' | 'UNKNOWN'
 export type StreamStatus = 'SCHEDULED' | 'LIVE' | 'ENDED' | 'LOCKED'
@@ -55,9 +57,10 @@ export type AuditCategory =
   | 'ALERT'
   | 'SETTINGS'
   | 'ADMIN'
+  | 'SHOP'
 export type AuditActorRole = 'SUPER_ADMIN' | 'PLATFORM_MODERATOR' | 'HOST' | 'MODERATOR' | 'USER' | 'SYSTEM'
 export type AppPlatform = 'ANDROID' | 'IOS'
-export type ReportTargetType = 'LIVE' | 'CHAT_MESSAGE' | 'USER' | 'DIRECT_MESSAGE'
+export type ReportTargetType = 'LIVE' | 'CHAT_MESSAGE' | 'USER' | 'DIRECT_MESSAGE' | 'PRODUCT'
 export type ReportReason =
   | 'SPAM'
   | 'SCAM'
@@ -139,6 +142,17 @@ export interface Overview {
   reports: { open: number; urgent: number } | null
   // Null for staff who can't see hosting restrictions.
   hosting?: { waitingAppeals: number } | null
+  // Null for staff who can't see the shop.
+  shop?: {
+    pendingSellers: number
+    // Older servers send only pendingSellers.
+    sellers?: number
+    products?: number
+    newProducts24h?: number
+    // Buyers' Call/Message taps and "I want this" taps in the last day.
+    contacts24h?: number
+    wants24h?: number
+  } | null
 }
 
 export interface StreamRow {
@@ -181,6 +195,23 @@ export interface StreamDetail extends Omit<StreamRow, 'viewerCount'> {
     revokedAt: string | null
     user: Person
   }>
+  // Live shopping: what the live showed, first shown first (older servers leave it out).
+  products?: LiveShownProduct[]
+}
+
+export interface LiveShownProduct {
+  id: string
+  title: string
+  priceMinor: number
+  currency: string
+  status: 'ACTIVE' | 'SOLD_OUT' | 'DELETED' | 'REMOVED'
+  hiddenAt: string | null
+  coverUrl: string | null
+  firstShownAt: string
+  lastShownAt: string
+  wantCount: number
+  // Up on the live right now.
+  showing: boolean
 }
 
 export interface ChatLogEntry {
@@ -272,6 +303,11 @@ export type AnalyticsDay = {
   liveMinutes: number
   viewerMinutes: number
   installs: number
+  // Live shopping: applications to sell, products added, Call/Message taps, "I want this" taps.
+  sellerApplications: number
+  newProducts: number
+  contacts: number
+  wants: number
 }
 
 export interface AnalyticsOverview {
@@ -286,6 +322,10 @@ export interface AnalyticsOverview {
     liveMinutes: number
     viewerMinutes: number
     installs: number
+    sellerApplications: number
+    newProducts: number
+    contacts: number
+    wants: number
     dailyActive: number
     weeklyActive: number
     monthlyActive: number
@@ -578,6 +618,13 @@ export interface ReportSnapshot {
   liveTitle?: string
   // An account.
   bio?: string | null
+  // A product (title above): what it showed, the price in santim.
+  caption?: string | null
+  description?: string | null
+  priceMinor?: number
+  currency?: string
+  photos?: string[]
+  shopName?: string
 }
 
 // One reported thing, however many people reported it.

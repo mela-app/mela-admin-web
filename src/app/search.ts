@@ -41,13 +41,61 @@ export function streamsSearch(search: Record<string, unknown>): StreamsSearch {
   }
 }
 
-export type StreamTab = 'chat' | 'activity' | 'people' | 'hosting'
+export type StreamTab = 'chat' | 'activity' | 'people' | 'products' | 'hosting'
 
 export function streamSearch(search: Record<string, unknown>): { tab?: StreamTab } {
-  return { tab: oneOf(search.tab, ['activity', 'people', 'hosting'] as const) }
+  return { tab: oneOf(search.tab, ['activity', 'people', 'products', 'hosting'] as const) }
 }
 
 export type HostingTab = 'waiting' | 'active' | 'ended' | 'all' | 'reasons'
+
+// Live shopping's sellers (docs/features/shop.md).
+export type ShopTab = 'applications' | 'selling' | 'paused' | 'rejected' | 'revoked' | 'all'
+
+export interface ShopSearch extends PageSearch {
+  // None means the applications waiting for a decision.
+  tab?: Exclude<ShopTab, 'applications'>
+  // A shop name, person, phone or city.
+  q?: string
+  // The seller (their user id) open beside the list.
+  seller?: string
+}
+
+export function shopSearch(search: Record<string, unknown>): ShopSearch {
+  return {
+    tab: oneOf(search.tab, ['selling', 'paused', 'rejected', 'revoked', 'all'] as const),
+    q: text(search.q, 100),
+    seller: text(search.seller, 64),
+    ...pageSearch(search),
+  }
+}
+
+// Sellers' products (docs/features/shop.md).
+export type ProductsTab = 'VISIBLE' | 'SOLD_OUT' | 'HIDDEN' | 'REMOVED' | 'DELETED' | 'ALL'
+const PRODUCT_CATEGORIES = ['CLOTHING', 'SHOES', 'BEAUTY', 'ELECTRONICS', 'HOME', 'KIDS', 'FOOD', 'OTHER'] as const
+
+export interface ProductsSearch extends PageSearch {
+  // None means the products in shops now.
+  state?: Exclude<ProductsTab, 'VISIBLE'>
+  // A product's name, caption, tag, shop or seller's username.
+  q?: string
+  category?: (typeof PRODUCT_CATEGORIES)[number]
+  // One seller's products (their user id).
+  seller?: string
+  // The product open beside the list.
+  product?: string
+}
+
+export function productsSearch(search: Record<string, unknown>): ProductsSearch {
+  return {
+    state: oneOf(search.state, ['SOLD_OUT', 'HIDDEN', 'REMOVED', 'DELETED', 'ALL'] as const),
+    q: text(search.q, 100),
+    category: oneOf(search.category, PRODUCT_CATEGORIES),
+    seller: text(search.seller, 64),
+    product: text(search.product, 64),
+    ...pageSearch(search),
+  }
+}
 
 export interface HostingSearch extends PageSearch {
   // None means the appeals waiting for the team.
@@ -202,7 +250,7 @@ export function liveHealthSearch(search: Record<string, unknown>): LiveHealthSea
   return { ...pageSearch(search), days: oneOf(String(search.days ?? ''), HEALTH_DAYS) }
 }
 
-const REPORT_TYPES: readonly ReportTargetType[] = ['LIVE', 'CHAT_MESSAGE', 'USER', 'DIRECT_MESSAGE']
+const REPORT_TYPES: readonly ReportTargetType[] = ['LIVE', 'CHAT_MESSAGE', 'USER', 'DIRECT_MESSAGE', 'PRODUCT']
 
 export interface ReportsSearch extends PageSearch {
   // None means the open ones.

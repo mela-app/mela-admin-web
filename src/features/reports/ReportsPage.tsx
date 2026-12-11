@@ -22,6 +22,7 @@ const TYPE_FILTERS: Array<{ value: ReportTargetType; label: string }> = [
   { value: 'CHAT_MESSAGE', label: 'Chat messages' },
   { value: 'USER', label: 'Accounts' },
   { value: 'DIRECT_MESSAGE', label: 'Private messages' },
+  { value: 'PRODUCT', label: 'Products' },
 ]
 
 const STATUS_FILTERS: Array<{ value: ReportCaseStatus; label: string }> = [

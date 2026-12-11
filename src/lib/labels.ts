@@ -130,6 +130,7 @@ export const REPORT_TARGET_LABELS: Record<ReportTargetType, string> = {
   CHAT_MESSAGE: 'Chat message',
   USER: 'Account',
   DIRECT_MESSAGE: 'Private message',
+  PRODUCT: 'Product',
 }
 
 export const REPORT_STATUS_LABELS: Record<ReportCaseStatus, string> = {

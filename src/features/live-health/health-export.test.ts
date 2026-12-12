@@ -30,8 +30,8 @@ describe('healthExportMarkdown', () => {
     expect(markdown).toContain('| Host | Poor | TECNO KI5 · v1.0.22 |')
     expect(markdown).toContain('| Viewer 2 | Poor |')
     // The host's full pictures a minute, after what it lost sending; a viewer sends none.
-    expect(markdown).toContain('| Full pictures/min |')
-    expect(markdown).toContain('| 0.4% | 18 |')
+    expect(markdown).toContain('| Full pictures/min | Steady copy | Brightness |')
+    expect(markdown).toContain('| 0.4% | 18 | 40% | 21% |')
     expect(markdown).toContain('| TCP |')
     expect(markdown).not.toContain('Kebede')
     expect(markdown).not.toContain('kebede')

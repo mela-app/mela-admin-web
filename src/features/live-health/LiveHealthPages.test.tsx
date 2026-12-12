@@ -117,6 +117,8 @@ describe('LiveHealthDetailPage', () => {
     expect(within(people).getByText(/TCP/)).toBeInTheDocument()
     // The host's phone: full pictures a minute, amber past the report's warning line.
     expect(within(people).getByText('18 full pictures/min')).toHaveClass('text-amber-700')
+    expect(within(people).getByText('one steady copy 40%')).toBeInTheDocument()
+    expect(within(people).getByText('brightness 21%')).toHaveClass('text-amber-700')
   })
 
   it('exports the live as Markdown', async () => {

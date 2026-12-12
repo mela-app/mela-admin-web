@@ -143,7 +143,21 @@ reconnecting or recovering. There's no internet test before going live
 without a test that costs the host time and data. Lighter copies (a smaller
 total upload) were dropped too: WebRTC sends the 720p copy from about 1.25
 Mbps of upload and drops it first when the upload falls short, so lighter
-lower copies would save under 0.1 Mbps.
+lower copies would save under 0.1 Mbps. Since 2026-12-12 (item 10) a phone
+whose upload proves weak sends **one steady copy** of up to 360p instead of
+the usual copies (docs/features/video-provider.md, "Publisher profile"); the
+weak-internet note shows all that time (`steadySend` in the reading), as
+viewers still get less than the live's quality.
+
+**The "Unstable internet" badge** (`WeakConnectionBadge`, on the go-live and
+viewer screens; a viewer can tap it for Data Saver): shown while the video is
+reconnecting, while the server has a viewer on sound only, or while LiveKit
+rates the phone's own connection poor. Since 2026-12-12 (item 9,
+`ConnectionHealth`) a poor rating must last 10 seconds, or come twice in a
+row, before the badge shows, and a good one must last 6 seconds, or come twice
+in a row, before it goes: on the long route to the server a few lost packets
+flipped the rating every few seconds, and users saw a warning come and go all
+live long. A lost connection or a reconnect still shows it at once.
 
 **A dark room** (2026-12-11, docs/video-quality-plan.md item 7): on the
 go-live preview, every 3 seconds the app checks how bright the camera's
@@ -153,8 +167,13 @@ a quarter (a normally lit room comes out near half), a tip shows above the
 studio tools: "It's dark here - viewers will see a dark, grainy picture. Face a
 light or a window." (`darkPreviewTip`, `_LightNote`). It goes once the
 picture is clearly brighter (above 0.32, so it doesn't flicker), and once
-closed with its X it stays closed on that preview. Before going live only;
-not while the camera is off or the app is in the background. Also since
+closed with its X it stays closed on that preview. Not while the camera is
+off or the app is in the background. **During the live** (2026-12-12, item
+13) the same check runs on the frame taken every minute for the live's
+thumbnail (`LiveThumbnails`): two dark minutes in a row show the same tip
+above the live controls (after the weak-internet note, never both), and
+closed it stays closed for that live. Each reading then carries the picture's
+`brightness` (0-100) for Live health, which calls out a dark picture. Also since
 then, in the dark the camera may slow down for longer exposures to 15 fps,
 but no lower - before, on Android it could drop to a few frames a second, a
 slideshow (docs/features/video-provider.md, "Camera settings"). Brightening the
@@ -251,7 +270,7 @@ Remove `StreamsModule` from `app.module.ts`. `RealtimeModule` only reacts to the
 
 **A real bug caught while wiring the mobile side, not by a failing test at first**: `ModeratorsService.findActiveGrant()`'s first parameter changed from `hostId` to `streamId` when grants were rescoped per-stream (2026-09-26), but `StreamsService.join()`'s own call site - `this.moderators.findActiveGrant(stream.hostId, viewerId)` - was missed in that same edit, since TypeScript can't catch a same-shape parameter reordering (both are plain `string`s) and the call site's own test asserted the OLD argument, so it didn't fail either until the assertion was corrected to match the intended behavior. Caught by re-grepping every `findActiveGrant(` call site across the codebase after the signature change, on the theory that a renamed/reordered parameter is exactly the kind of change `tsc` can't verify for you. Fixed to `this.moderators.findActiveGrant(streamId, viewerId)`. Also exercised live end-to-end via `apps/backend/scripts/smoke-test-realtime.js` (on both vendors).
 
-Mobile: `live_room_test.dart`'s "moderation" group covers `LiveRoom`'s event dispatch directly - a pinned/unpinned message and a capability change only for this room's own stream/host, a session ban ending the room as banned, a permanent ban (no `streamId` of its own) still ending it, and a `force_disconnect`/`moderator:*` event for a different host being ignored (a real routing bug - checking `streamId` before the event name misrouted a session ban's `force_disconnect`, which also carries this room's `streamId`, into the per-stream switch and returned early - was caught by these tests, not by `flutter analyze`; fixed by switching on the event name first, with a `when` guard per case, not by branching on which fields happen to be present). `stream_join_result_test.dart` covers parsing `selfCapabilities` (including dropping an unrecognized one) and `pinnedMessage` from the join response. Phase 7: `streams.service.spec.ts` "post-live summary" (stored numbers once ended, presence while live, host only); mobile `live_ended_view_test.dart` "post-live summary" (parsing, the grid, held places while loading, offline fallback, never for viewers, small phone + large text), `zoom_stops_bar_test.dart` (the 0.5x stop), `data_saver_test.dart` (Automatic by default: lives never capped, home previews lighter on mobile data, following the network; Always on/Off whatever the network; the one-time mobile-data note once per install; remembered and read at launch; the old toggle's choice kept), `upload_watch_test.dart` (the host's weak-upload note: which reason, two windows to show and to clear, a reading-less window, closed for 3 minutes), `camera_effects_test.dart` "Settings: Full HD on mobile data" and "Settings: steady video" (on unless turned off and kept for the next live, not offered on Agora, a change made while the saved choice loads wins), `light_watch_test.dart` (the dark-preview tip: two dark checks in a row, a gap before it goes, closed stays closed; the brightness of real decoded pictures), `head_start_test.dart` (`LiveHeadStarts`: a handed-over preview taken once or closed after 2 s; connecting ahead, letting go, a screen waiting for one still connecting, on stage nothing until resumed) and `live_feed_test.dart` (`LiveFeed.after`). Not unit-tested: the vendor calls behind Data Saver and the lens switch, and a live opening on a taken-over connection - verify on a device.
+Mobile: `live_room_test.dart`'s "moderation" group covers `LiveRoom`'s event dispatch directly - a pinned/unpinned message and a capability change only for this room's own stream/host, a session ban ending the room as banned, a permanent ban (no `streamId` of its own) still ending it, and a `force_disconnect`/`moderator:*` event for a different host being ignored (a real routing bug - checking `streamId` before the event name misrouted a session ban's `force_disconnect`, which also carries this room's `streamId`, into the per-stream switch and returned early - was caught by these tests, not by `flutter analyze`; fixed by switching on the event name first, with a `when` guard per case, not by branching on which fields happen to be present). `stream_join_result_test.dart` covers parsing `selfCapabilities` (including dropping an unrecognized one) and `pinnedMessage` from the join response. Phase 7: `streams.service.spec.ts` "post-live summary" (stored numbers once ended, presence while live, host only); mobile `live_ended_view_test.dart` "post-live summary" (parsing, the grid, held places while loading, offline fallback, never for viewers, small phone + large text), `zoom_stops_bar_test.dart` (the 0.5x stop), `data_saver_test.dart` (Automatic by default: lives never capped, home previews lighter on mobile data, following the network; Always on/Off whatever the network; the one-time mobile-data note once per install; remembered and read at launch; the old toggle's choice kept), `upload_watch_test.dart` (the host's weak-upload note: which reason, two windows to show and to clear, a reading-less window, closed for 3 minutes, one steady copy counting as weak internet), `connection_health_test.dart` (the "Unstable internet" badge: a moment of poor never shows it, poor that lasts does, a lost connection or reconnect at once, a moment of good doesn't hide it), `camera_effects_test.dart` "Settings: Full HD on mobile data" and "Settings: steady video" (on unless turned off and kept for the next live, not offered on Agora, a change made while the saved choice loads wins), `light_watch_test.dart` (the dark-preview tip: two dark checks in a row, a gap before it goes, closed stays closed; the brightness of real decoded pictures), `head_start_test.dart` (`LiveHeadStarts`: a handed-over preview taken once or closed after 2 s; connecting ahead, letting go, a screen waiting for one still connecting, on stage nothing until resumed) and `live_feed_test.dart` (`LiveFeed.after`). Not unit-tested: the vendor calls behind Data Saver and the lens switch, and a live opening on a taken-over connection - verify on a device.
 
 ## Mobile (`apps/mobile/lib/features/live_stream`, `discovery`)
 

@@ -20,7 +20,7 @@ Each reading covers the window since the last one (about 10 s). Per phone:
 | | Fields | Meaning |
 |---|---|---|
 | Connection | `network`, `protocol`, `candidate`, `rttMs`, `quality`, `reconnects` | Wi-Fi/mobile data; UDP or TCP; straight or through a relay (`relay` = TURN); round trip to the server; LiveKit's grade; connection drops |
-| Sending (host, guests) | `sendKbps`, `sendWidth/Height/Fps`, `sendLayers`, `limitBandwidthPct`, `limitCpuPct`, `sendLossPct`, `sendRttMs`, `availableOutKbps`, `encoder`, `sendKeyFrames`, `sendPli` | Upload in all simulcast layers; the biggest layer's picture; **share of the window the phone lowered the video because its upload (bandwidth) or processor (cpu) couldn't keep up** (WebRTC's `qualityLimitationDurations`); packets the server reported lost; WebRTC's estimate of the available upload; **full pictures (key frames) the biggest layer sent** (`keyFramesEncoded`) and **how often the server asked for one** on any layer (`pliCount` + `firCount`) - every viewer arriving, home preview or viewer who lost the picture asks (2026-12-11, [video-quality-plan.md](../video-quality-plan.md) item 4); the **encoder of the biggest layer being sent** - `VideoToolbox` is an iPhone's hardware H.264, `libvpx` is VP8 on the processor (item 5). With a backup codec on (VP8 next to an iPhone's H.264), each layer is listed once, from the codec really sending it |
+| Sending (host, guests) | `sendKbps`, `sendWidth/Height/Fps`, `sendLayers`, `limitBandwidthPct`, `limitCpuPct`, `sendLossPct`, `sendRttMs`, `availableOutKbps`, `encoder`, `sendKeyFrames`, `sendPli`, `steadySend`, `brightness` | Upload in all simulcast layers; the biggest layer's picture; **share of the window the phone lowered the video because its upload (bandwidth) or processor (cpu) couldn't keep up** (WebRTC's `qualityLimitationDurations`); packets the server reported lost; WebRTC's estimate of the available upload; **full pictures (key frames) the biggest layer sent** (`keyFramesEncoded`) and **how often the server asked for one** on any layer (`pliCount` + `firCount`) - every viewer arriving, home preview or viewer who lost the picture asks (2026-12-11, [video-quality-plan.md](../video-quality-plan.md) item 4); the **encoder of the biggest layer being sent** - `VideoToolbox` is an iPhone's hardware H.264, `libvpx` is VP8 on the processor (item 5). With a backup codec on (VP8 next to an iPhone's H.264), each layer is listed once, from the codec really sending it. **`steadySend`**: the phone sent one steady copy for a weak upload (item 10; null from older apps); **`brightness`**: the host's picture, 0 black - 100 white, from the thumbnail frame taken every minute (item 13; a lit room is about 45) |
 | Receiving the host (viewers, guests) | `recvKbps`, `recvWidth/Height/Fps`, `recvLossPct`, `jitterMs`, `freezes`, `freezeMs`, `framesDropped`, `delayMs`, `decoder`, `pausedMs` | What arrived; video packets lost; freezes (WebRTC's `freezeCount`); average time video waited in the buffer; time the server stopped the video (sound only) because the download couldn't carry it |
 | Sound from the host | `audioKbps`, `audioLossPct`, `audioConcealedPct` | **Sound the phone had to make up** for what didn't arrive (`concealedSamples` minus silence), heard as robotic or cut-up voice |
 
@@ -42,7 +42,7 @@ App: `lib/features/live_stream/video/live_health_probe.dart` (`LiveHealthProbe` 
 
 A live is poor when its host is poor or half its viewers are; fair when the host is fair or a quarter of viewers aren't good. Findings, most serious first:
 
-- the host's upload held the video back / kept up; the host's phone too busy to encode; the host's video lost before the server; **the host's phone sent too many full pictures** (`KEY_FRAMES`: from 12 a minute, one every 5 s, a warning; from 30, one every 2 s, a problem) - each is several times an ordinary frame, so many leave less of the upload for detail and every viewer's picture gets softer; LiveKit's `pli_throttle` (`infra/livekit/livekit.yaml` in mela-backend) limits how often the server passes the asks on. The rate counts only readings from apps that report it (`keyFramesPerMinute`, `pliPerMinute` per person; null before),
+- the host's upload held the video back / kept up; the host's phone too busy to encode; the host's video lost before the server; **the host's phone sent too many full pictures** (`KEY_FRAMES`: from 12 a minute, one every 5 s, a warning; from 30, one every 2 s, a problem) - each is several times an ordinary frame, so many leave less of the upload for detail and every viewer's picture gets softer; LiveKit's `pli_throttle` (`infra/livekit/livekit.yaml` in mela-backend) limits how often the server passes the asks on. The rate counts only readings from apps that report it (`keyFramesPerMinute`, `pliPerMinute` per person; null before); **the host's phone sent one steady copy N% of the time** (info, `steadyPct`); **the host's picture was dark** (`brightness` median under 25, a warning),
 - **most viewers broke up at the same moments** (in ≥ 20% of the minutes with 2+ viewers, ≥ 60% of them broke up) **while the host's upload struggled** (host network) **or was fine** (server bandwidth or route),
 - otherwise: some viewers poor at different times (their networks, how many on mobile data), or viewers received well,
 - sound only, sound breaking up, people on TCP or a relay, round trip,
@@ -59,7 +59,7 @@ A live is poor when its host is poor or half its viewers are; fair when the host
 
 `src/features/live-health/`:
 - `LiveHealthPage`: the list, `/live-health`, 24 hours / 7 days / 30 days. **Export latest lives**.
-- `LiveHealthDetailPage`: `/live-health/:streamId`, with "What it says" (findings), the numbers, minute-by-minute bars (host upload, share of viewers who broke up, server output against its limit) and a table view, and everyone measured (the host's **Sent** column ends with "N full pictures/min", amber from 12). **Export this live**, **Open the live**. Refreshes every 30 s while the live is on.
+- `LiveHealthDetailPage`: `/live-health/:streamId`, with "What it says" (findings), the numbers, minute-by-minute bars (host upload, share of viewers who broke up, server output against its limit) and a table view, and everyone measured (the host's **Sent** column ends with "N full pictures/min", amber from 12, "one steady copy N%" and "brightness N%", amber under 25; the export adds **Steady copy** and **Brightness** columns). **Export this live**, **Open the live**. Refreshes every 30 s while the live is on.
 - A live's page in Lives has **Connection health**.
 
 ## Exporting
@@ -68,7 +68,7 @@ A live is poor when its host is poor or half its viewers are; fair when the host
 
 ## Storage
 
-`LiveHealthSample` (`live_health_samples`), migrations `20261207090000_live_health_samples` and `20261216090000_live_health_key_frames` (`sendKeyFrames`, `sendPli`): one row per person per ~10 s (a 1-hour live with 10 viewers: about 4,000 rows). Removed with its live (cascade); `userId` is set to null when an account is deleted. `LiveHealthSweeper` deletes readings older than 30 days every 6 hours. The Data page can clear them too ("Live connection health").
+`LiveHealthSample` (`live_health_samples`), migrations `20261207090000_live_health_samples` , `20261216090000_live_health_key_frames` (`sendKeyFrames`, `sendPli`) and `20261217090000_live_health_steady_light` (`steadySend`, `brightness`): one row per person per ~10 s (a 1-hour live with 10 viewers: about 4,000 rows). Removed with its live (cascade); `userId` is set to null when an account is deleted. `LiveHealthSweeper` deletes readings older than 30 days every 6 hours. The Data page can clear them too ("Live connection health").
 
 ## How to modify
 
@@ -82,6 +82,6 @@ Unregister `LiveHealthModule` (`app.module.ts`) and `AdminLiveHealthController`/
 
 ## Tests
 
-- Backend: `src/live-health/live-health.service.spec.ts` (storing, late readings, sweep), `src/admin/live-health/live-health-report.spec.ts` (grades and each finding: host upload, server, single viewer, TCP/far server/capacity, missing reports, sound, full pictures a minute).
+- Backend: `src/live-health/live-health.service.spec.ts` (storing, late readings, sweep), `src/admin/live-health/live-health-report.spec.ts` (grades and each finding: host upload, server, single viewer, TCP/far server/capacity, missing reports, sound, full pictures a minute, one steady copy, a dark picture).
 - App: `test/live_health_test.dart` (windows from WebRTC stats for a host and a viewer - full pictures and the asks for them included - reconnects, the reporter's batching and stop).
 - Console: `health-export.test.ts`, `LiveHealthPages.test.tsx`.

@@ -45,6 +45,8 @@ const FINDING_ICON_CLASSES: Record<FindingLevel, string> = {
 }
 // Full pictures a minute where the report starts warning (KEY_FRAMES in live-health-report.ts).
 const KEY_FRAMES_WARN = 12
+// A picture darker than this (0-100) - the backend's dark-picture finding.
+const DARK_BELOW = 25
 
 /**
  * One live's connection health (docs/features/live-health.md): what the
@@ -349,6 +351,22 @@ const peopleColumns: Array<ColumnDef<HealthPerson>> = [
               title="Full pictures (key frames) a minute on the biggest copy: each viewer arriving, or losing the picture, asks for one"
             >
               {row.original.keyFramesPerMinute} full pictures/min
+            </span>
+          )}
+          {(row.original.steadyPct ?? 0) > 0 && (
+            <span
+              className="block text-zinc-500"
+              title="The upload proved too weak for the usual copies: one steady picture of up to 360p instead"
+            >
+              one steady copy {row.original.steadyPct}%
+            </span>
+          )}
+          {row.original.brightness !== null && (
+            <span
+              className={`block ${row.original.brightness < DARK_BELOW ? 'text-amber-700' : 'text-zinc-500'}`}
+              title="How bright the picture was, 0 black to 100 white - a normally lit room is about 45"
+            >
+              brightness {row.original.brightness}%
             </span>
           )}
         </span>

@@ -62,6 +62,8 @@ function liveSection(report: HealthReport): string {
       'Held back (up/cpu)',
       'Lost sent',
       'Full pictures/min',
+      'Steady copy',
+      'Brightness',
       'Got',
       'Picture got',
       'Lost',
@@ -73,7 +75,7 @@ function liveSection(report: HealthReport): string {
       'Codec',
     ]),
   )
-  lines.push(row(Array(21).fill('---')))
+  lines.push(row(Array(23).fill('---')))
   for (const person of report.people) {
     lines.push(
       row([
@@ -89,6 +91,8 @@ function liveSection(report: HealthReport): string {
         person.sendKbps === null ? '—' : `${measure(person.limitBandwidthPct, '%')} / ${measure(person.limitCpuPct, '%')}`,
         measure(person.sendLossPct, '%'),
         measure(person.keyFramesPerMinute),
+        measure(person.steadyPct, '%'),
+        measure(person.brightness, '%'),
         kbps(person.recvKbps),
         picture(person.recvHeight, person.recvFps),
         measure(person.recvLossPct, '%'),

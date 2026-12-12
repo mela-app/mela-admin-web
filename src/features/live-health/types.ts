@@ -81,6 +81,10 @@ export interface HealthPerson {
   sendLossPct: number | null
   availableOutKbps: number | null
   encoder: string | null
+  // Share of the sending time on one steady copy (a weak upload); null from older apps.
+  steadyPct: number | null
+  // The host's picture, 0 black to 100 white (a lit room is about 45); null before it was measured.
+  brightness: number | null
   recvKbps: number | null
   recvHeight: number | null
   recvFps: number | null
